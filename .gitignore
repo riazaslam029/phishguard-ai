@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+dist/
+
+# Large raw/processed datasets (re-download via src/phishguard/data_loader.py)
+data/raw/*.csv
+data/raw/*.zip
+data/processed/*.parquet
+data/processed/*.csv
+
+# Secrets & OS
+.env
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/
