@@ -1,0 +1,57 @@
+feature,category,in_url_only_pipeline,in_full_research_pipeline,description
+FILENAME,Identifier,False,False,Unique record file ID; dropped to prevent ID memorization.
+URL,Raw String,False,False,Full URL string; parsed deterministically into lexical features.
+URLLength,URL-Only,True,True,Total character length of the normalized URL string.
+Domain,Raw String,False,False,Hostname extracted from URL; high-cardinality string excluded from numeric models.
+DomainLength,URL-Only,True,True,Character length of the domain/hostname.
+IsDomainIP,URL-Only,True,True,Binary indicator (1/0) whether hostname is a raw IPv4/IPv6 address.
+TLD,Raw String,False,False,Top-level domain string; high-cardinality categorical excluded from models.
+URLSimilarityIndex,Leakage-Excluded,False,False,Corpus similarity index (100.0 for 100% of legitimate rows); excluded due to construction leakage.
+CharContinuationRate,URL-Only,True,True,Sum of longest consecutive alpha/digit/special runs divided by SLD length.
+TLDLegitimateProb,Corpus-URL (Pipeline B),False,True,Empirical legitimacy probability of TLD from reference corpus; Pipeline B only.
+URLCharProb,Corpus-URL (Pipeline B),False,True,Character distribution probability from reference corpus; Pipeline B only.
+TLDLength,URL-Only,True,True,Character length of the top-level domain (0 for IP hosts).
+NoOfSubDomain,URL-Only,True,True,Number of subdomains beyond registered domain + TLD.
+HasObfuscation,URL-Only,True,True,Binary indicator (1/0) of percent-encoding or @ credential obfuscation.
+NoOfObfuscatedChar,URL-Only,True,True,Count of obfuscated characters (percent-encoded triplets / @ patterns).
+ObfuscationRatio,URL-Only,True,True,Ratio of NoOfObfuscatedChar to URLLength.
+NoOfLettersInURL,URL-Only,True,True,Count of alphabetic characters in the URL body (excluding scheme & www.).
+LetterRatioInURL,URL-Only,True,True,Ratio of NoOfLettersInURL to URLLength.
+NoOfDegitsInURL,URL-Only,True,True,Count of numeric digits in the URL body.
+DegitRatioInURL,URL-Only,True,True,Ratio of NoOfDegitsInURL to URLLength.
+NoOfEqualsInURL,URL-Only,True,True,Count of '=' query assignment characters in the URL.
+NoOfQMarkInURL,URL-Only,True,True,Count of '?' query delimiter characters in the URL.
+NoOfAmpersandInURL,URL-Only,True,True,Count of '&' query separator characters in the URL.
+NoOfOtherSpecialCharsInURL,URL-Only,True,True,Count of other non-alphanumeric special characters in URL body.
+SpacialCharRatioInURL,URL-Only,True,True,Ratio of NoOfOtherSpecialCharsInURL to URLLength.
+IsHTTPS,URL-Only,True,True,Binary indicator (1/0) whether URL scheme is strictly 'https'.
+LineOfCode,Webpage (Pipeline B),False,True,Total lines of HTML source code.
+LargestLineLength,Webpage (Pipeline B),False,True,Maximum line length in webpage HTML source.
+HasTitle,Webpage (Pipeline B),False,True,Whether HTML document includes a <title> tag.
+Title,Raw String,False,False,Raw HTML <title> text; webpage-derived high-cardinality text excluded.
+DomainTitleMatchScore,Webpage (Pipeline B),False,True,Token overlap score between domain and page title.
+URLTitleMatchScore,Webpage (Pipeline B),False,True,Token overlap score between URL and page title.
+HasFavicon,Webpage (Pipeline B),False,True,Whether page references a favicon.
+Robots,Webpage (Pipeline B),False,True,Presence of robots directives / robots.txt metadata.
+IsResponsive,Webpage (Pipeline B),False,True,Whether page includes responsive viewport/CSS signals.
+NoOfURLRedirect,Webpage (Pipeline B),False,True,Number of HTTP/meta redirects observed when fetching.
+NoOfSelfRedirect,Webpage (Pipeline B),False,True,Number of redirects pointing back to same domain.
+HasDescription,Webpage (Pipeline B),False,True,Whether HTML includes a meta description tag.
+NoOfPopup,Webpage (Pipeline B),False,True,Count of popup/window-open constructs in page scripts.
+NoOfiFrame,Webpage (Pipeline B),False,True,Count of <iframe> elements in HTML.
+HasExternalFormSubmit,Webpage (Pipeline B),False,True,Whether form action targets an external domain.
+HasSocialNet,Webpage (Pipeline B),False,True,Presence of social network profile links.
+HasSubmitButton,Webpage (Pipeline B),False,True,Presence of form submit button.
+HasHiddenFields,Webpage (Pipeline B),False,True,Presence of hidden HTML input fields.
+HasPasswordField,Webpage (Pipeline B),False,True,Presence of password input field.
+Bank,Webpage (Pipeline B),False,True,Presence of banking-related keywords in webpage text.
+Pay,Webpage (Pipeline B),False,True,Presence of payment-related keywords in webpage text.
+Crypto,Webpage (Pipeline B),False,True,Presence of cryptocurrency keywords in webpage text.
+HasCopyrightInfo,Webpage (Pipeline B),False,True,Presence of copyright notice in webpage footer/content.
+NoOfImage,Webpage (Pipeline B),False,True,Count of <img> elements.
+NoOfCSS,Webpage (Pipeline B),False,True,Count of linked/embedded CSS resources.
+NoOfJS,Webpage (Pipeline B),False,True,Count of linked/embedded JavaScript resources.
+NoOfSelfRef,Webpage (Pipeline B),False,True,Count of hyperlinks pointing to same domain.
+NoOfEmptyRef,Webpage (Pipeline B),False,True,Count of empty or '#' placeholder hyperlinks.
+NoOfExternalRef,Webpage (Pipeline B),False,True,Count of hyperlinks pointing to external domains.
+label,Target,False,False,"Binary ground-truth label: 1 = Legitimate, 0 = Phishing."

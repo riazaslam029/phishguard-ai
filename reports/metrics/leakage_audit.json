@@ -1,0 +1,26 @@
+{
+  "excluded_identifier_columns": [
+    "FILENAME",
+    "URL",
+    "Domain",
+    "TLD",
+    "Title"
+  ],
+  "url_similarity_index": {
+    "pearson_corr_with_label": 0.86036,
+    "legitimate_min": 100.0,
+    "legitimate_max": 100.0,
+    "legitimate_std": 0.0,
+    "phishing_mean": 49.617,
+    "phishing_median": 51.4193,
+    "decision": "EXCLUDED from both pipelines due to target-coupled reference corpus construction."
+  },
+  "csv_url_length_offset": {
+    "diff_zero_phishing_count": 48644,
+    "diff_zero_legitimate_count": 0,
+    "diff_minus1_phishing_count": 52299,
+    "diff_minus1_legitimate_count": 134850,
+    "decision": "Pipeline A re-extracts URL-only features deterministically from df['URL'] so training and live inference share identical definitions without source-feed offset artifacts."
+  },
+  "csv_ishttps_substring_mismatches": 493
+}

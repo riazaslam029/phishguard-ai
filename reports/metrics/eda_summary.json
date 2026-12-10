@@ -1,0 +1,55 @@
+{
+  "n_figures": 10,
+  "figures": [
+    {
+      "figure": "eda_01_class_distribution.png",
+      "title": "Target Class Distribution",
+      "interpretation": "The dataset contains 134,850 legitimate URLs (57.19%) and 100,945 phishing URLs (42.81%). Because the mild imbalance is realistic and non-trivial, all evaluations report PR-AUC, F1, Precision, and Recall alongside Accuracy and ROC-AUC."
+    },
+    {
+      "figure": "eda_02_leakage_url_similarity.png",
+      "title": "Feature Leakage & Extraction Artifact Audit",
+      "interpretation": "URLSimilarityIndex equals exactly 100.0 for all 134,850 legitimate rows (std=0.0, r=0.8604), proving corpus-lookup leakage; it is excluded from both pipelines. Additionally, 48,644 CSV rows with URLLength - len(URL) == 0 are 100% phishing, so Pipeline A computes URL features cleanly from df['URL']."
+    },
+    {
+      "figure": "eda_03_url_length_distributions.png",
+      "title": "URL and Domain Length Distributions",
+      "interpretation": "Phishing URLs exhibit substantially longer tail lengths and wider domain-length spread (e.g., deceptive multi-token subdomains and long query paths) compared to legitimate domains."
+    },
+    {
+      "figure": "eda_04_https_and_ip_rates.png",
+      "title": "HTTPS, IP Hosting, and Obfuscation Rates",
+      "interpretation": "Nearly all legitimate sites use HTTPS, whereas phishing URLs frequently use plain HTTP, raw IP hostnames, or percent-encoded obfuscation. Still, modern phishing increasingly adopts HTTPS, so HTTPS alone cannot serve as a safety indicator."
+    },
+    {
+      "figure": "eda_05_lexical_ratios.png",
+      "title": "Lexical Composition & Continuation Ratios",
+      "interpretation": "Phishing URLs display elevated digit ratios and special-character ratios alongside lower CharContinuationRate (fragmented hyphenated/digit-mixed domains), reflecting algorithmically generated and brand-spoofing hostnames."
+    },
+    {
+      "figure": "eda_06_top_tlds_risk.png",
+      "title": "Phishing Rate Across Top 15 TLDs",
+      "interpretation": "Phishing risk varies dramatically across TLDs: inexpensive/abusable TLDs show high phishing concentrations, whereas established country/institutional TLDs (.org, .uk, .de, .au) have much lower phishing rates."
+    },
+    {
+      "figure": "eda_07_subdomains_and_special_chars.png",
+      "title": "Subdomains and Query-Parameter Complexity",
+      "interpretation": "Phishing URLs are disproportionately likely to embed query strings ('?', '=', '&') and deep/zero subdomain anomalies used to pass stolen tokens, redirect targets, or tracking identifiers."
+    },
+    {
+      "figure": "eda_08_webpage_signals_comparison.png",
+      "title": "Webpage-Derived Feature Separation",
+      "interpretation": "HTML/DOM signals like HasSocialNet (79.5% legit vs 0.5% phishing) and HasCopyrightInfo (80.8% vs 5.7%) provide massive separation offline, confirming why mixing webpage features into a live URL-only model without fetching HTML would be misleading."
+    },
+    {
+      "figure": "eda_09_correlation_ranking.png",
+      "title": "Top 20 Feature Correlations with Target",
+      "interpretation": "Among eligible features, webpage signals (HasSocialNet, HasCopyrightInfo, HasDescription) correlate positively with legitimacy, while URL-only lexical indicators (SpacialCharRatioInURL, DegitRatioInURL, IsHTTPS) carry the strongest purely URL-based signal."
+    },
+    {
+      "figure": "eda_10_url_only_correlation_heatmap.png",
+      "title": "URL-Only Feature Correlation Heatmap",
+      "interpretation": "Count-and-ratio pairs (e.g., NoOfObfuscatedChar & ObfuscationRatio, URLLength & NoOfLettersInURL) exhibit expected collinearity, motivating regularized linear models and careful SHAP interpretation."
+    }
+  ]
+}
