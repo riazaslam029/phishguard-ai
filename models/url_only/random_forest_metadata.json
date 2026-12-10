@@ -1,0 +1,91 @@
+{
+  "model_key": "random_forest",
+  "display_name": "Random Forest",
+  "pipeline_tag": "url_only",
+  "feature_names": [
+    "URLLength",
+    "DomainLength",
+    "IsDomainIP",
+    "TLDLength",
+    "NoOfSubDomain",
+    "CharContinuationRate",
+    "HasObfuscation",
+    "NoOfObfuscatedChar",
+    "ObfuscationRatio",
+    "NoOfLettersInURL",
+    "LetterRatioInURL",
+    "NoOfDegitsInURL",
+    "DegitRatioInURL",
+    "NoOfEqualsInURL",
+    "NoOfQMarkInURL",
+    "NoOfAmpersandInURL",
+    "NoOfOtherSpecialCharsInURL",
+    "SpacialCharRatioInURL",
+    "IsHTTPS"
+  ],
+  "feature_dtypes": {
+    "URLLength": "int64",
+    "DomainLength": "int64",
+    "IsDomainIP": "int64",
+    "TLDLength": "int64",
+    "NoOfSubDomain": "int64",
+    "CharContinuationRate": "float64",
+    "HasObfuscation": "int64",
+    "NoOfObfuscatedChar": "int64",
+    "ObfuscationRatio": "float64",
+    "NoOfLettersInURL": "int64",
+    "LetterRatioInURL": "float64",
+    "NoOfDegitsInURL": "int64",
+    "DegitRatioInURL": "float64",
+    "NoOfEqualsInURL": "int64",
+    "NoOfQMarkInURL": "int64",
+    "NoOfAmpersandInURL": "int64",
+    "NoOfOtherSpecialCharsInURL": "int64",
+    "SpacialCharRatioInURL": "float64",
+    "IsHTTPS": "int64"
+  },
+  "target_col": "label",
+  "label_mapping": {
+    "0": "Phishing",
+    "1": "Legitimate"
+  },
+  "random_state": 42,
+  "metrics_test": {
+    "pipeline": "url_only",
+    "model_key": "random_forest",
+    "display_name": "Random Forest",
+    "train_samples": 161688,
+    "svm_subsampled": false,
+    "test_samples": 47159,
+    "cv_validation_roc_auc": 0.998329,
+    "best_params": {
+      "clf__max_depth": 16,
+      "clf__min_samples_leaf": 3
+    },
+    "train_seconds": 50.16,
+    "accuracy": 0.997434,
+    "precision_phishing": 0.998857,
+    "recall_phishing": 0.995146,
+    "f1_phishing": 0.996998,
+    "precision_legitimate": 0.996376,
+    "recall_legitimate": 0.999147,
+    "f1_legitimate": 0.99776,
+    "f1_macro": 0.997379,
+    "roc_auc": 0.998518,
+    "pr_auc_phishing": 0.998872,
+    "pr_auc_legitimate": 0.997823,
+    "brier_score": 0.002623,
+    "false_alarm_rate_legit": 0.000853,
+    "missed_phishing_rate": 0.004854,
+    "confusion_matrix": [
+      [
+        20091,
+        98
+      ],
+      [
+        23,
+        26947
+      ]
+    ]
+  }
+}
