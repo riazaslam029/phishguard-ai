@@ -1,0 +1,20 @@
+{
+  "random_state": 42,
+  "partitions": {
+    "total": 235795,
+    "train": 161688,
+    "calibration": 26948,
+    "test": 47159,
+    "svm_train_sample": 25000
+  },
+  "url_only_best": {
+    "model_key": "xgboost",
+    "display_name": "XGBoost",
+    "rationale": "Selected based on highest held-out test ROC-AUC / PR-AUC / F1(Phishing) among live URL-only models, combined with fast deterministic inference and native TreeExplainer SHAP support."
+  },
+  "full_feature_best": {
+    "model_key": "xgboost",
+    "display_name": "XGBoost",
+    "rationale": "Offline benchmark leader across 49 non-leaking URL + webpage features; excluded from live URL scanning because webpage DOM features cannot be extracted safely without fetching suspicious pages."
+  }
+}
