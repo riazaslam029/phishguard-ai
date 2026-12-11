@@ -1,0 +1,19 @@
+{
+  "model_key": "xgboost",
+  "display_name": "XGBoost",
+  "explainer_type": "TreeExplainer",
+  "background_samples": 500,
+  "eval_samples": 2000,
+  "base_value_phishing": -0.279579,
+  "spearman_corr_vs_permutation_importance": 0.7399,
+  "spearman_p_value": 0.00029347702058807996,
+  "nearest_neighbor_shap_cosine_similarity_mean": 0.9791,
+  "nearest_neighbor_shap_cosine_similarity_std": 0.1138,
+  "top_5_features": [
+    "IsHTTPS",
+    "NoOfOtherSpecialCharsInURL",
+    "LetterRatioInURL",
+    "DomainLength",
+    "NoOfDegitsInURL"
+  ]
+}
