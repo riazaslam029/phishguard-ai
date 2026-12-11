@@ -1,0 +1,18 @@
+{
+  "contamination": 0.05,
+  "feature_count": 19,
+  "n_train": 161688,
+  "n_test": 47159,
+  "overall_anomaly_rate": 0.0515,
+  "phishing_anomaly_rate": 0.1198,
+  "legitimate_anomaly_rate": 0.0003,
+  "mean_anomaly_score_phishing": -0.0475,
+  "mean_anomaly_score_legitimate": -0.1034,
+  "quadrants": {
+    "normal_legitimate": 26961,
+    "anomalous_legitimate": 9,
+    "normal_phishing": 17771,
+    "anomalous_phishing": 2418
+  },
+  "interpretation": "Isolation Forest identifies structurally unusual URLs (e.g., extreme lengths, heavy percent-encoding, atypical digit/special-character densities). An anomalous URL may still be legitimate (e.g., long CDN or cloud tracking URLs), while many lookalike phishing URLs appear structurally normal."
+}
