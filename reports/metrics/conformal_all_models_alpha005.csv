@@ -1,0 +1,7 @@
+alpha,target_coverage,empirical_coverage,phishing_class_coverage,legitimate_class_coverage,avg_set_size,singleton_rate,ambiguous_rate,empty_rate,q_phishing,q_legitimate,mondrian,model_key
+0.05,0.95,0.95,0.9828,0.9254,0.9513,0.9513,0.0,0.0487,0.011464,0.011464,False,logistic_regression
+0.05,0.95,0.965,0.977,0.956,0.9671,0.9671,0.0,0.0329,0.006796,0.006796,False,decision_tree
+0.05,0.95,0.9539,0.9323,0.9701,0.9554,0.9554,0.0,0.0446,0.028526,0.028526,False,random_forest
+0.05,0.95,0.9781,0.9902,0.969,0.9798,0.9798,0.0,0.0202,0.007147,0.007147,False,svm
+0.05,0.95,0.9491,0.9881,0.9199,0.9502,0.9502,0.0,0.0498,0.004676,0.004676,False,gradient_boosting
+0.05,0.95,0.9507,0.9862,0.9242,0.9519,0.9519,0.0,0.0481,0.005796,0.005796,False,xgboost

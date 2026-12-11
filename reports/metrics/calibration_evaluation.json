@@ -1,0 +1,24 @@
+{
+  "model_key": "xgboost",
+  "display_name": "XGBoost",
+  "n_calibration": 26948,
+  "n_test": 47159,
+  "brier_raw": 0.002227,
+  "brier_calibrated": 0.002253,
+  "ece_raw": 0.000622,
+  "ece_calibrated": 0.000178,
+  "default_alpha_0_05": {
+    "alpha": 0.05,
+    "target_coverage": 0.95,
+    "empirical_coverage": 0.9507,
+    "phishing_class_coverage": 0.9862,
+    "legitimate_class_coverage": 0.9242,
+    "avg_set_size": 0.9519,
+    "singleton_rate": 0.9519,
+    "ambiguous_rate": 0.0,
+    "empty_rate": 0.0481,
+    "q_phishing": 0.005796,
+    "q_legitimate": 0.005796,
+    "mondrian": false
+  }
+}
