@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard AI — Intelligent Phishing URL &amp; Website Detection (AIC354)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Familjen+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ExamGuard Graph Notebook + Editorial Craft Tokens */
+        :root {
+            --bg: #ffffff;
+            --surface: #ffffff;
+            --surface-2: #f2f7fc;
+            --ink: #172a46;
+            --ink-2: #3c5072;
+            --muted: #5a6a84;
+            --line: #d6e8f5;
+            --line-strong: #b3cbe2;
+            --accent: #172a46;
+            --accent-ink: #ffffff;
+            --hl: #f7e64a;
+            --hl-ink: #172a46;
+            --hl-wash: rgba(247, 230, 74, 0.72);
+            --margin: #e04f5f;
+            --grid: #e3eff9;
+            --ok: #1d7a46;
+            --ok-soft: #e1f3e8;
+            --warn: #9a5b06;
+            --warn-soft: #fdf1d6;
+            --danger: #c2343f;
+            --danger-soft: #fce7e9;
+            --info: #2563a8;
+            --info-soft: #e5effa;
+            --shadow: 3px 3px 0 #d6e8f5;
+            --shadow-hard: 5px 5px 0 #172a46;
+            --font-ui: 'Atkinson Hyperlegible', system-ui, sans-serif;
+            --font-display: 'Familjen Grotesk', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+        }
+        [data-theme='dark'] {
+            --bg: #0f1a2b;
+            --surface: #15233a;
+            --surface-2: #1e3150;
+            --ink: #e8eef7;
+            --ink-2: #b7c4d8;
+            --muted: #8ca0bc;
+            --line: #25395a;
+            --line-strong: #36507a;
+            --accent: #e8d93f;
+            --accent-ink: #0f1a2b;
+            --hl: #e8d93f;
+            --hl-ink: #0f1a2b;
+            --hl-wash: rgba(232, 217, 63, 0.34);
+            --margin: #ff7d8a;
+            --grid: #172840;
+            --ok: #6fd394;
+            --ok-soft: #15301f;
+            --warn: #f0b456;
+            --warn-soft: #3a2c13;
+            --danger: #ff7d8a;
+            --danger-soft: #3b1d27;
+            --info: #7fb2ff;
+            --info-soft: #1b2c48;
+            --shadow: 3px 3px 0 #09111d;
+            --shadow-hard: 5px 5px 0 #09111d;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body { height: 100%; font-family: var(--font-ui); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+        .grid-paper {
+            background-color: var(--bg);
+            background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+            background-size: 24px 24px;
+            background-position: -1px -1px;
+        }
+        .display { font-family: var(--font-display); letter-spacing: -0.02em; }
+        .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+        .hidden { display: none !important; }
+
+        /* Shell Layout */
+        .app-shell { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar {
+            width: 268px; flex-shrink: 0; background: var(--surface-2);
+            border-right: 2px solid var(--ink); display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .brand { padding: 20px; border-bottom: 1.5px solid var(--line-strong); display: flex; align-items: center; gap: 12px; }
+        .brand-mark {
+            width: 40px; height: 40px; border-radius: 10px; background: var(--hl); color: var(--hl-ink);
+            border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .brand h1 { font-size: 16px; font-weight: 700; line-height: 1.1; }
+        .brand p { font-size: 11px; color: var(--muted); font-family: var(--font-mono); margin-top: 2px; }
+
+        .nav-list { padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
+            border-radius: 10px; border: 1.5px solid transparent; background: transparent;
+            color: var(--ink-2); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
+            transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+        }
+        .nav-btn:hover { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+        .nav-btn.nav-active {
+            background: var(--surface); border: 2px solid var(--ink); color: var(--ink);
+            box-shadow: 3px 3px 0 var(--ink);
+        }
+        .nav-tag {
+            margin-left: auto; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+            padding: 2px 6px; border-radius: 999px; background: var(--hl); color: var(--hl-ink); border: 1px solid var(--ink);
+        }
+
+        .sidebar-footer { padding: 14px 16px; border-top: 1.5px solid var(--line-strong); background: var(--surface); font-size: 12px; }
+        .sidebar-footer .meta-line { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
+
+        .main-col { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .topbar {
+            height: 64px; padding: 0 28px; background: var(--surface); border-bottom: 1.5px solid var(--line-strong);
+            display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 10px; }
+        .eyebrow {
+            font-family: var(--font-mono); font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--margin);
+        }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .pill {
+            display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+            border: 1.5px solid var(--line-strong); background: var(--surface-2); font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+        }
+        .theme-btn {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 10px;
+            border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink);
+            font-family: var(--font-mono); font-size: 11px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 2px 0 var(--ink);
+        }
+        .theme-btn:hover { transform: translateY(-1px); }
+
+        .viewport { flex: 1; overflow-y: auto; padding: 26px 28px 40px; }
+        .stack { display: flex; flex-direction: column; gap: 20px; max-width: 1320px; margin: 0 auto; }
+
+        /* Notebook Hero & Cards */
+        .notebook-hero {
+            position: relative; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px;
+            padding: 20px 24px 20px 38px; box-shadow: var(--shadow-hard);
+        }
+        .notebook-hero::before {
+            content: ''; position: absolute; top: 0; bottom: 0; left: 20px; width: 1.5px;
+            background: var(--margin); opacity: 0.72;
+        }
+        .notebook-hero h2 { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin-top: 4px; }
+        .notebook-hero p { font-size: 14px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
+        .hl {
+            background-image: linear-gradient(transparent 56%, var(--hl-wash) 56%, var(--hl-wash) 93%, transparent 93%);
+            padding: 0 0.16em; border-radius: 2px;
+        }
+
+        .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .grid-2-1 { display: grid; grid-template-columns: 1.75fr 1fr; gap: 20px; }
+        .mobile-nav-select { display: none; }
+        @media (max-width: 1024px) {
+            .grid-4, .grid-3, .grid-2, .grid-2-1 { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .topbar { padding: 0 14px; gap: 8px; }
+            .topbar-left .eyebrow, .topbar-left .sep, .topbar-left #breadcrumb-title, .topbar-right .pill { display: none; }
+            .mobile-nav-select { display: inline-block; min-width: 190px; max-width: 220px; padding: 6px 10px; font-size: 12px; height: 36px; }
+        }
+
+        .card {
+            background: var(--surface); border: 1.5px solid var(--line-strong); border-radius: 14px;
+            padding: 18px 20px; box-shadow: var(--shadow);
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+        .card-hard {
+            background: var(--surface); border: 2px solid var(--ink); border-radius: 14px;
+            padding: 20px; box-shadow: var(--shadow-hard);
+        }
+        .card-title {
+            font-family: var(--font-mono); font-size: 11px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--muted); border-bottom: 1.5px solid var(--line); padding-bottom: 10px; margin-bottom: 14px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .kpi-val { font-family: var(--font-mono); font-size: 26px; font-weight: 700; color: var(--ink); margin-top: 6px; }
+        .kpi-sub { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+
+        /* Tactile Buttons & Inputs */
+        .btn-primary {
+            padding: 10px 18px; border-radius: 10px; border: 2px solid var(--ink);
+            background: var(--hl); color: var(--hl-ink); font-weight: 700; font-size: 13px;
+            cursor: pointer; box-shadow: 0 3px 0 var(--ink); transition: transform 0.12s ease;
+            display: inline-flex; align-items: center; gap: 7px;
+        }
+        .btn-primary:hover { transform: translateY(-1px); }
+        .btn-primary:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--ink); }
+
+        .btn-secondary {
+            padding: 7px 12px; border-radius: 9px; border: 1.5px solid var(--line-strong);
+            background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 12px;
+            cursor: pointer; transition: border-color 0.12s ease, background-color 0.12s ease;
+        }
+        .btn-secondary:hover { border-color: var(--ink); background: var(--surface); }
+        .btn-secondary.active { background: var(--ink); color: var(--accent-ink); border-color: var(--ink); }
+
+        .input-box, .select-box {
+            width: 100%; padding: 10px 13px; border-radius: 10px; border: 1.5px solid var(--line-strong);
+            background: var(--surface-2); color: var(--ink); font-family: var(--font-mono); font-size: 13px;
+        }
+        .input-box:focus, .select-box:focus { outline: 2px solid var(--ink); background: var(--surface); }
+
+        /* Tables */
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .data-table th {
+            text-align: left; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+            color: var(--muted); border-bottom: 2px solid var(--ink); padding: 9px 8px;
+        }
+        .data-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
+        .data-table tr:hover td { background: var(--surface-2); }
+
+        /* Semantic Badges & Advisories */
+        .badge {
+            display: inline-block; padding: 4px 10px; border-radius: 999px; font-family: var(--font-mono);
+            font-size: 11px; font-weight: 700; border: 1.5px solid;
+        }
+        .badge-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+        .badge-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+        .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+        .badge-info { background: var(--info-soft); color: var(--info); border-color: var(--info); }
+
+        .advisory { padding: 12px 15px; border-radius: 10px; font-size: 13px; border: 1.5px solid; line-height: 1.5; }
+        .advisory-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+        .advisory-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+        .advisory-info { background: var(--info-soft); color: var(--info); border-color: var(--info); }
+
+        .inset-stat {
+            padding: 12px; border-radius: 10px; background: var(--surface-2); border: 1.5px solid var(--line);
+        }
+        .inset-stat .lbl { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; color: var(--muted); }
+        .inset-stat .val { font-family: var(--font-mono); font-size: 15px; font-weight: 700; margin-top: 4px; }
+
+        .shap-row {
+            display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
+            background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+            font-family: var(--font-mono); font-size: 12px;
+        }
+        .chart-wrap { position: relative; height: 250px; }
+        .fig-img { width: 100%; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+    </style>
+</head>
+<body class="grid-paper">
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div>
+            <div class="brand">
+                <div class="brand-mark"><i data-lucide="shield-check" style="width:20px;height:20px;"></i></div>
+                <div>
+                    <h1 class="display">PHISHGUARD AI</h1>
+                    <p>AIC354 · GRAPH NOTEBOOK</p>
+                </div>
+            </div>
+            <nav class="nav-list">
+                <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn nav-active"><i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i><span>1. Security Overview</span></button>
+                <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-btn"><i data-lucide="scan-line" style="width:16px;height:16px;"></i><span>2. URL Scanner</span><span class="nav-tag">SAFE</span></button>
+                <button onclick="switchTab('laboratory')" id="nav-laboratory" class="nav-btn"><i data-lucide="flask-conical" style="width:16px;height:16px;"></i><span>3. Model Laboratory</span></button>
+                <button onclick="switchTab('xai')" id="nav-xai" class="nav-btn"><i data-lucide="binary" style="width:16px;height:16px;"></i><span>4. Explainable AI</span></button>
+                <button onclick="switchTab('reliability')" id="nav-reliability" class="nav-btn"><i data-lucide="check-circle-2" style="width:16px;height:16px;"></i><span>5. Reliability Center</span></button>
+                <button onclick="switchTab('explorer')" id="nav-explorer" class="nav-btn"><i data-lucide="database" style="width:16px;height:16px;"></i><span>6. Dataset Explorer</span></button>
+                <button onclick="switchTab('threat')" id="nav-threat" class="nav-btn"><i data-lucide="radar" style="width:16px;height:16px;"></i><span>7. Threat Intelligence</span></button>
+                <button onclick="switchTab('research')" id="nav-research" class="nav-btn"><i data-lucide="book-open" style="width:16px;height:16px;"></i><span>8. Research &amp; Notes</span></button>
+            </nav>
+        </div>
+        <div class="sidebar-footer">
+            <div style="font-weight:700;">AIC354 — ML Fundamentals</div>
+            <div style="color:var(--muted);font-size:11px;">Instructor: Fraz Aslam · 50 Marks</div>
+            <div class="meta-line">
+                <span>UCI ID 967 (PhiUSIIL)</span>
+                <span style="color:var(--ok);font-weight:700;">● ONLINE</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-col">
+        <header class="topbar">
+            <div class="topbar-left">
+                <select id="mobileNavSelect" onchange="switchTab(this.value)" class="select-box mobile-nav-select" aria-label="Navigate pages">
+                    <option value="overview">1. Security Overview</option>
+                    <option value="scanner">2. URL Scanner</option>
+                    <option value="laboratory">3. Model Laboratory</option>
+                    <option value="xai">4. Explainable AI</option>
+                    <option value="reliability">5. Reliability Center</option>
+                    <option value="explorer">6. Dataset Explorer</option>
+                    <option value="threat">7. Threat Intelligence</option>
+                    <option value="research">8. Research &amp; Notes</option>
+                </select>
+                <span class="eyebrow">PhishGuard Lab</span>
+                <span class="sep" style="color:var(--line-strong);">/</span>
+                <span id="breadcrumb-title" class="display" style="font-size:17px;font-weight:700;">Security Overview</span>
+            </div>
+            <div class="topbar-right">
+                <span class="pill">2-PIPELINE · OFFLINE LEXICAL</span>
+                <span class="pill"><span id="hdr-best-acc" style="color:var(--ok);">--</span> URL-ONLY ACC</span>
+                <button type="button" onclick="toggleTheme()" class="theme-btn" id="themeToggleBtn">
+                    <i data-lucide="moon" style="width:13px;height:13px;"></i>
+                    <span id="themeToggleLabel">Night Notebook</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="viewport">
+
+            <!-- 1. OVERVIEW -->
+            <div id="tab-overview" class="tab-content stack">
+                <div class="notebook-hero">
+                    <span class="eyebrow">Critical Two-Pipeline Architecture</span>
+                    <h2>PhishGuard AI — <span class="hl">Phishing URL &amp; Reliability Workbench</span></h2>
+                    <p>Pipeline A parses 19 deterministic lexical features safely without network requests. Pipeline B benchmarks 49 non-leaking URL &amp; webpage features strictly offline.</p>
+                </div>
+
+                <div class="grid-4">
+                    <div class="card">
+                        <div class="card-title"><span>UCI PhiUSIIL Dataset</span></div>
+                        <div id="kpi-records" class="kpi-val">--</div>
+                        <div id="kpi-records-sub" class="kpi-sub">--</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><span>Pipeline A (URL-Only)</span></div>
+                        <div id="kpi-url-auc" class="kpi-val">--</div>
+                        <div id="kpi-url-sub" class="kpi-sub">--</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><span>Conformal Coverage</span></div>
+                        <div id="kpi-cov" class="kpi-val" style="color:var(--ok);">--</div>
+                        <div id="kpi-cov-sub" class="kpi-sub">--</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><span>Isolation Forest</span></div>
+                        <div id="kpi-anom" class="kpi-val" style="color:var(--warn);">--</div>
+                        <div id="kpi-anom-sub" class="kpi-sub">--</div>
+                    </div>
+                </div>
+
+                <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+                    <div>
+                        <div style="font-weight:700;font-size:15px;">Ready to inspect a suspicious or legitimate URL offline?</div>
+                        <div style="font-size:13px;color:var(--ink-2);margin-top:2px;">All 6 trained models, SHAP explanations, Split-Conformal sets, and Isolation Forest scores run locally with zero HTTP fetching.</div>
+                    </div>
+                    <button type="button" onclick="switchTab('scanner')" class="btn-primary">Open URL Scanner <i data-lucide="arrow-right" style="width:15px;height:15px;"></i></button>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-title"><span>Pipeline A Leaderboard (Held-Out Test N=47,159)</span><span>19 URL Features</span></div>
+                        <div style="overflow-x:auto;">
+                            <table class="data-table">
+                                <thead><tr><th>Model</th><th>Accuracy</th><th>F1 (Phish)</th><th>ROC-AUC</th><th>PR-AUC</th></tr></thead>
+                                <tbody id="overview-leaderboard-body" class="mono"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><span>Pipeline A vs. Pipeline B ROC-AUC</span><span>Offline Benchmark</span></div>
+                        <div class="chart-wrap"><canvas id="overviewCompareChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. URL SCANNER -->
+            <div id="tab-scanner" class="tab-content stack hidden">
+                <div class="notebook-hero">
+                    <span class="eyebrow">Pipeline A · Safe Deterministic Inference</span>
+                    <h2>Live Safe <span class="hl">URL Scanner</span></h2>
+                    <p>Strict syntax validation with zero network I/O, zero redirects, and zero script execution. Every control updates real model calculations.</p>
+                </div>
+
+                <div class="grid-2-1">
+                    <div class="stack" style="gap:16px;">
+                        <div class="card-hard">
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                                <button type="button" onclick="setSampleUrl('https://www.southbankmosaics.com')" class="btn-secondary">Legit Root (Southbank)</button>
+                                <button type="button" onclick="setSampleUrl('https://www.python.org')" class="btn-secondary">Legit Root (Python)</button>
+                                <button type="button" onclick="setSampleUrl('http://43.134.167.94/servicelogin?passive=1209600&continue=https://accounts.google.com/')" class="btn-secondary">Suspicious IP + Login</button>
+                                <button type="button" onclick="setSampleUrl('https://srkacha.duckdns.org/opp/gov%20tele/my-gov/restore/?session=99812&verify=1')" class="btn-secondary">Obfuscated Path</button>
+                            </div>
+
+                            <form id="scanForm" onsubmit="handleUrlScan(event)" style="display:flex;flex-direction:column;gap:14px;">
+                                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                                    <input type="text" id="scanUrlInput" class="input-box" style="flex:1;min-width:240px;"
+                                        value="http://43.134.167.94/servicelogin?passive=1209600&continue=https://accounts.google.com/"
+                                        placeholder="https://example.com">
+                                    <button type="submit" class="btn-primary"><i data-lucide="search" style="width:15px;height:15px;"></i> Run Safe Scan</button>
+                                </div>
+                                <div class="grid-3">
+                                    <div>
+                                        <label class="eyebrow" style="display:block;margin-bottom:5px;color:var(--muted);">Trained Model</label>
+                                        <select id="scanModelSelect" class="select-box">
+                                            <option value="xgboost">XGBoost (Champion)</option>
+                                            <option value="gradient_boosting">Gradient Boosting (HistGB)</option>
+                                            <option value="random_forest">Random Forest</option>
+                                            <option value="svm">Support Vector Machine (RBF)</option>
+                                            <option value="logistic_regression">Logistic Regression</option>
+                                            <option value="decision_tree">Decision Tree</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="eyebrow" style="display:block;margin-bottom:5px;color:var(--muted);">Conformal Alpha: <span id="scanAlphaVal" style="color:var(--ink);">0.05</span></label>
+                                        <input id="scanAlphaSlider" type="range" min="0.01" max="0.25" step="0.01" value="0.05"
+                                            oninput="document.getElementById('scanAlphaVal').textContent = Number(this.value).toFixed(2)"
+                                            style="width:100%;margin-top:8px;accent-color:var(--ink);">
+                                    </div>
+                                    <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+                                        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+                                            <input type="checkbox" id="scanMondrianCheck" style="accent-color:var(--ink);"> Mondrian Conformal
+                                        </label>
+                                    </div>
+                                </div>
+                            </form>
+                            <div id="scanErrorBox" class="advisory advisory-danger mono hidden" style="margin-top:12px;"></div>
+                        </div>
+
+                        <div id="scanResultCard" class="card-hard hidden" style="display:flex;flex-direction:column;gap:14px;">
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1.5px solid var(--line);padding-bottom:12px;gap:12px;flex-wrap:wrap;">
+                                <div>
+                                    <span id="scanVerdictBadge" class="badge"></span>
+                                    <div id="scannedUrlLabel" class="mono" style="font-size:13px;font-weight:700;margin-top:8px;word-break:break-all;"></div>
+                                </div>
+                                <div style="text-align:right;">
+                                    <div class="eyebrow" style="color:var(--muted);">Calibrated Risk (0–100)</div>
+                                    <div id="scanRiskScore" class="mono" style="font-size:24px;font-weight:700;">--</div>
+                                </div>
+                            </div>
+
+                            <div class="grid-3">
+                                <div class="inset-stat"><div class="lbl">Raw vs Calibrated P(Phish)</div><div id="scanRawProb" class="val">--</div></div>
+                                <div class="inset-stat"><div class="lbl">Conformal Prediction Set</div><div id="scanConformalSet" class="val">--</div></div>
+                                <div class="inset-stat"><div class="lbl">Isolation Forest Anomaly</div><div id="scanAnomalyOut" class="val">--</div></div>
+                            </div>
+
+                            <div id="scanShiftAdvisory" class="advisory advisory-warn hidden">
+                                <strong>Distribution Shift Advisory:</strong> In UCI PhiUSIIL, <strong>0.00%</strong> of legitimate URLs contain a <code>/</code> path compared to <strong>59.86%</strong> of phishing URLs. Deep legitimate paths fall outside the legitimate training support.
+                            </div>
+
+                            <div id="brandshieldBox" class="card" style="background:var(--surface-2);">
+                                <div class="card-title"><span>BrandShield — Lookalike &amp; Impersonation Layer (Rule-Based)</span><span id="bsRiskBadge" class="badge badge-info">--</span></div>
+                                <div class="grid-3" style="margin-bottom:10px;">
+                                    <div class="inset-stat" style="background:var(--surface);"><div class="lbl">Detected Brand</div><div id="bsBrand" class="val">--</div></div>
+                                    <div class="inset-stat" style="background:var(--surface);"><div class="lbl">Registrable Domain</div><div id="bsRegDom" class="val">--</div></div>
+                                    <div class="inset-stat" style="background:var(--surface);"><div class="lbl">Similarity Score</div><div id="bsSim" class="val">--</div></div>
+                                </div>
+                                <p id="bsSummary" style="font-size:13px;font-weight:700;margin-bottom:6px;"></p>
+                                <ul id="bsEvidenceList" style="font-size:12px;color:var(--ink-2);padding-left:18px;display:flex;flex-direction:column;gap:4px;"></ul>
+                                <p id="bsDisclaimer" style="font-size:11px;color:var(--muted);margin-top:8px;"></p>
+                            </div>
+
+                            <div>
+                                <div class="card-title"><span>Top SHAP Contributions (+ Increases Phishing Risk)</span></div>
+                                <div id="scanShapList" style="display:flex;flex-direction:column;gap:6px;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title"><span>19 Extracted URL-Only Features</span><span>Deterministic</span></div>
+                        <div id="scanFeaturesTable" class="mono" style="font-size:12px;display:flex;flex-direction:column;gap:6px;max-height:540px;overflow-y:auto;">
+                            <p style="color:var(--muted);">Run a scan to inspect extracted features.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. MODEL LABORATORY -->
+            <div id="tab-laboratory" class="tab-content stack hidden">
+                <div class="notebook-hero">
+                    <span class="eyebrow">StratifiedKFold Validation · Identical Held-Out Test Set</span>
+                    <h2>Model Laboratory — <span class="hl">Six-Algorithm Comparison</span></h2>
+                    <p>Compare live-safe Pipeline A (19 URL features) against offline benchmark Pipeline B (49 eligible features).</p>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button type="button" onclick="loadLaboratory('url_only')" id="lab-btn-url" class="btn-secondary active">Pipeline A: URL-Only (Live-Safe, 19 Features)</button>
+                    <button type="button" onclick="loadLaboratory('full_feature')" id="lab-btn-full" class="btn-secondary">Pipeline B: Full-Feature Benchmark (Offline Only, 49 Features)</button>
+                </div>
+                <div id="lab-offline-banner" class="advisory advisory-warn hidden">
+                    <strong>Offline Benchmark Only:</strong> Pipeline B includes webpage HTML/DOM features from the UCI dataset and is never used for live URL scanning.
+                </div>
+                <div class="grid-2-1">
+                    <div class="card">
+                        <div class="card-title"><span>Held-Out Test ROC Curves (Zoomed High-Precision Region)</span><span id="lab-roc-tag">FPR 0–0.04</span></div>
+                        <div id="lab-roc-canvas-wrap" class="chart-wrap"><canvas id="rocCurveChart"></canvas></div>
+                        <img id="lab-roc-fallback-img" src="/figures/roc_pr_curves_full_feature.png" alt="Pipeline B ROC and PR Curves" class="fig-img hidden">
+                    </div>
+                    <div class="card">
+                        <div class="card-title"><span>Confusion Matrix (<span id="cm-model-name">XGBoost</span>)</span><span>N=47,159</span></div>
+                        <div id="lab-cm-grid" class="grid-2" style="gap:10px;"></div>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div class="card"><img id="lab-static-roc-pr" src="/figures/roc_pr_curves_url_only.png" alt="Full ROC and PR Curves" class="fig-img"></div>
+                    <div class="card"><img id="lab-static-cm-grid" src="/figures/confusion_matrices_url_only.png" alt="All 6 Confusion Matrices" class="fig-img"></div>
+                </div>
+                <div class="card" style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead><tr><th>Model</th><th>Train N</th><th>Accuracy</th><th>Prec (Phish)</th><th>Rec (Phish)</th><th>F1 (Phish)</th><th>ROC-AUC</th><th>PR-AUC</th><th>Brier</th></tr></thead>
+                        <tbody id="lab-metrics-body" class="mono"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. EXPLAINABLE AI -->
+            <div id="tab-xai" class="tab-content stack hidden">
+                <div class="notebook-hero">
+                    <span class="eyebrow">SHAP Faithfulness &amp; Consistency</span>
+                    <h2>Explainable AI (<span class="hl">SHAP</span>)</h2>
+                    <p>Global feature attribution verified against ROC-AUC permutation importance and nearest-neighbor SHAP cosine similarity.</p>
+                </div>
+                <div class="grid-3">
+                    <div class="card"><div class="card-title"><span>Explainer &amp; Model</span></div><div id="xai-model" class="kpi-val" style="font-size:18px;">--</div></div>
+                    <div class="card"><div class="card-title"><span>Spearman vs Permutation</span></div><div id="xai-spearman" class="kpi-val" style="color:var(--ok);">--</div></div>
+                    <div class="card"><div class="card-title"><span>NN Cosine Consistency</span></div><div id="xai-cosine" class="kpi-val">--</div></div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span>Global Mean |SHAP| Importance</span><span>2,000 Held-Out Samples</span></div>
+                    <div style="height:310px;"><canvas id="shapGlobalChart"></canvas></div>
+                </div>
+                <div class="grid-2">
+                    <div class="card"><img src="/figures/shap_beeswarm.png" alt="SHAP Beeswarm Plot" class="fig-img"></div>
+                    <div class="card"><img src="/figures/shap_waterfall_phishing.png" alt="SHAP Waterfall Example" class="fig-img"></div>
+                </div>
+            </div>
+
+            <!-- 5. RELIABILITY CENTER -->
+            <div id="tab-reliability" class="tab-content stack hidden">
+                <div class="notebook-hero">
+                    <span class="eyebrow">Split-Conformal Prediction · Disjoint Cal Split</span>
+                    <h2>Reliability Center — <span class="hl">Uncertainty &amp; Calibration</span></h2>
+                    <p>Adjust the significance level alpha or enable Mondrian class-conditional quantiles to inspect coverage live across 47,159 held-out test URLs.</p>
+                </div>
+                <div class="card-hard" style="display:flex;flex-wrap:wrap;align-items:center;gap:20px;">
+                    <div style="min-width:200px;">
+                        <label class="eyebrow" style="display:block;margin-bottom:5px;color:var(--muted);">Model</label>
+                        <select id="relModelSelect" onchange="updateConformalLive()" class="select-box">
+                            <option value="xgboost">XGBoost</option>
+                            <option value="gradient_boosting">Gradient Boosting (HistGB)</option>
+                            <option value="random_forest">Random Forest</option>
+                            <option value="svm">SVM (RBF)</option>
+                            <option value="logistic_regression">Logistic Regression</option>
+                            <option value="decision_tree">Decision Tree</option>
+                        </select>
+                    </div>
+                    <div style="flex:1;min-width:220px;">
+                        <label class="eyebrow" style="display:block;margin-bottom:5px;color:var(--muted);">Significance Level alpha: <span id="relAlphaVal" style="color:var(--ink);">0.05</span></label>
+                        <input id="relAlphaSlider" type="range" min="0.01" max="0.25" step="0.01" value="0.05" oninput="updateConformalLive()" style="width:100%;accent-color:var(--ink);">
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;">
+                        <input type="checkbox" id="relMondrianCheck" onchange="updateConformalLive()" style="accent-color:var(--ink);"> Mondrian Class-Conditional
+                    </label>
+                </div>
+                <div class="grid-4">
+                    <div class="card"><div class="card-title"><span>Target / Empirical Cov</span></div><div id="rel-coverage" class="kpi-val" style="color:var(--ok);font-size:21px;">--</div></div>
+                    <div class="card"><div class="card-title"><span>Phish / Legit Class Cov</span></div><div id="rel-class-cov" class="kpi-val" style="font-size:20px;">--</div></div>
+                    <div class="card"><div class="card-title"><span>Average Set Size</span></div><div id="rel-set-size" class="kpi-val">--</div></div>
+                    <div class="card"><div class="card-title"><span>Singleton / Ambig / Empty</span></div><div id="rel-rates" class="kpi-val" style="font-size:17px;color:var(--warn);">--</div></div>
+                </div>
+                <div class="advisory advisory-warn">
+                    <strong>Exchangeability Limitation:</strong> Split-conformal prediction sets guarantee coverage only under exchangeability between calibration and test data. A raw model probability is never a guaranteed confidence value.
+                </div>
+                <div class="grid-2">
+                    <div class="card"><img src="/figures/conformal_coverage_curve.png" alt="Conformal Coverage Curve" class="fig-img"></div>
+                    <div class="card"><img src="/figures/probability_calibration_curve.png" alt="Probability Calibration Curve" class="fig-img"></div>
+                </div>
+            </div>
+
+            <!-- 6. DATASET EXPLORER -->
+            <div id="tab-explorer" class="tab-content stack hidden">
+                <div class="notebook-hero">
+                    <span class="eyebrow">UCI ID 967 · Schema &amp; Leakage Audit</span>
+                    <h2>Dataset Explorer — <span class="hl">Quality &amp; 10 EDA Plots</span></h2>
+                    <p>Full audit of all 235,795 records, 56 columns, zero missing values, leakage exclusions, and exploratory visualizations.</p>
+                </div>
+                <div class="grid-4">
+                    <div class="card"><div class="card-title"><span>Records</span></div><div id="exp-rows" class="kpi-val">--</div></div>
+                    <div class="card"><div class="card-title"><span>Columns</span></div><div id="exp-cols" class="kpi-val">--</div></div>
+                    <div class="card"><div class="card-title"><span>Legitimate (1)</span></div><div id="exp-legit" class="kpi-val" style="color:var(--ok);font-size:18px;">--</div></div>
+                    <div class="card"><div class="card-title"><span>Phishing (0)</span></div><div id="exp-phish" class="kpi-val" style="color:var(--danger);font-size:18px;">--</div></div>
+                </div>
+                <div id="exp-leakage-box" class="advisory advisory-danger" style="display:flex;flex-direction:column;gap:6px;"></div>
+                <div id="exp-eda-grid" class="grid-2"></div>
+            </div>
+
+            <!-- 7. THREAT INTELLIGENCE -->
+            <div id="tab-threat" class="tab-content stack hidden">
+                <div class="notebook-hero">
+                    <span class="eyebrow">Isolation Forest · Structural Outliers</span>
+                    <h2>Threat Intelligence &amp; <span class="hl">Anomaly Analysis</span></h2>
+                    <p>Unsupervised structural outlier detection explicitly separated from supervised phishing classification.</p>
+                </div>
+                <div class="grid-4" id="anom-kpis"></div>
+                <div class="grid-2">
+                    <div class="card"><img src="/figures/anomaly_score_distribution.png" alt="Anomaly Score Distribution" class="fig-img"></div>
+                    <div class="card"><img src="/figures/anomaly_vs_phishing_quadrants.png" alt="Anomaly vs Phishing Quadrants" class="fig-img"></div>
+                </div>
+            </div>
+
+            <!-- 8. RESEARCH & NOTES -->
+            <div id="tab-research" class="tab-content stack hidden">
+                <div class="notebook-hero">
+                    <span class="eyebrow">AIC354 · Individual Project · Max Marks: 50</span>
+                    <h2>Research, Methodology &amp; <span class="hl">Attribution</span></h2>
+                    <p>Instructor: Fraz Aslam · Dataset: UCI PhiUSIIL Phishing URL (Website), ID 967 (CC BY 4.0).</p>
+                </div>
+                <div class="card" style="display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.6;">
+                    <p><strong>Dataset Attribution:</strong> Prasad, A., &amp; Chandra, S. (2024). <em>PhiUSIIL Phishing URL (Website)</em> [Dataset]. UCI Machine Learning Repository (ID 967). DOI: <code>10.24432/C55D02</code>. License: CC BY 4.0.</p>
+                    <p><strong>Critical Two-Pipeline Separation:</strong> Pipeline A extracts 19 deterministic lexical/structural features solely from the pasted URL string without network requests. Pipeline B evaluates 49 eligible URL + webpage features offline only (<code>FILENAME</code>, <code>URL</code>, <code>Domain</code>, <code>TLD</code>, <code>Title</code>, and leakage-prone <code>URLSimilarityIndex</code> excluded).</p>
+                    <p><strong>AI Assistance Acknowledgement:</strong> AI coding assistance was used to accelerate modular engineering, visualization templates, and UI layout; all dataset audits, model training, SHAP faithfulness checks, conformal calibrations, and unit tests were executed and verified directly on the official dataset.</p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script>
+    let overviewChart = null;
+    let rocChart = null;
+    let shapChart = null;
+
+    function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function toggleTheme() {
+        const html = document.documentElement;
+        const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-theme', next);
+        document.getElementById('themeToggleLabel').textContent = next === 'dark' ? 'Light Paper' : 'Night Notebook';
+        loadOverview();
+        loadXai();
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+        document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('nav-active'));
+        document.getElementById(`nav-${tabId}`).classList.add('nav-active');
+        const titles = {
+            overview: 'Security Overview', scanner: 'URL Scanner', laboratory: 'Model Laboratory',
+            xai: 'Explainable AI', reliability: 'Reliability Center', explorer: 'Dataset Explorer',
+            threat: 'Threat Intelligence', research: 'Research & Methodology'
+        };
+        document.getElementById('breadcrumb-title').textContent = titles[tabId] || 'Overview';
+        const mob = document.getElementById('mobileNavSelect');
+        if (mob) mob.value = tabId;
+    }
+
+    function setSampleUrl(url) {
+        document.getElementById('scanUrlInput').value = url;
+        document.getElementById('scanForm').requestSubmit();
+    }
+
+    async function loadOverview() {
+        const res = await fetch('/api/overview');
+        const data = await res.json();
+        const audit = data.dataset_audit;
+        document.getElementById('kpi-records').textContent = Number(audit.n_rows).toLocaleString();
+        document.getElementById('kpi-records-sub').textContent = `${audit.n_cols} cols · ${audit.missing_total} missing · ${audit.duplicate_urls} dup URLs`;
+
+        const urlRows = [...data.url_only_metrics].sort((a, b) => b.roc_auc - a.roc_auc);
+        const fullRows = [...data.full_feature_metrics].sort((a, b) => b.roc_auc - a.roc_auc);
+        if (urlRows.length) {
+            const best = urlRows[0];
+            document.getElementById('kpi-url-auc').textContent = `${Number(best.roc_auc).toFixed(4)} AUC`;
+            document.getElementById('kpi-url-sub').textContent = `${best.display_name} · Acc ${(best.accuracy * 100).toFixed(2)}%`;
+            document.getElementById('hdr-best-acc').textContent = `${(best.accuracy * 100).toFixed(2)}%`;
+        }
+
+        const cal = data.calibration_evaluation.default_alpha_0_05 || {};
+        if (cal.empirical_coverage !== undefined) {
+            document.getElementById('kpi-cov').textContent = `${(cal.empirical_coverage * 100).toFixed(2)}%`;
+            document.getElementById('kpi-cov-sub').textContent = `Target 95.0% · Singleton ${(cal.singleton_rate * 100).toFixed(2)}%`;
+        }
+        const anom = data.anomaly_evaluation || {};
+        if (anom.phishing_anomaly_rate !== undefined) {
+            document.getElementById('kpi-anom').textContent = `${(anom.phishing_anomaly_rate * 100).toFixed(2)}%`;
+            document.getElementById('kpi-anom-sub').textContent = `Phish outliers · Legit ${(anom.legitimate_anomaly_rate * 100).toFixed(2)}%`;
+        }
+
+        const tbody = document.getElementById('overview-leaderboard-body');
+        tbody.innerHTML = '';
+        urlRows.forEach(r => {
+            const tr = document.createElement('tr');
+            [r.display_name, `${(r.accuracy * 100).toFixed(2)}%`, Number(r.f1_phishing).toFixed(4), Number(r.roc_auc).toFixed(4), Number(r.pr_auc_phishing).toFixed(4)].forEach((val, idx) => {
+                const td = document.createElement('td');
+                td.style.fontFamily = idx === 0 ? 'var(--font-ui)' : 'var(--font-mono)';
+                td.style.fontWeight = idx === 0 ? '700' : '500';
+                td.textContent = val;
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+
+        if (overviewChart) overviewChart.destroy();
+        const fullByKey = Object.fromEntries(fullRows.map(x => [x.model_key, x]));
+        overviewChart = new Chart(document.getElementById('overviewCompareChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: urlRows.map(r => r.display_name),
+                datasets: [
+                    { label: 'Pipeline A (URL-Only)', data: urlRows.map(r => r.roc_auc), backgroundColor: cssVar('--ink') },
+                    { label: 'Pipeline B (Offline)', data: urlRows.map(r => (fullByKey[r.model_key] || {}).roc_auc || 0), backgroundColor: cssVar('--ok') }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: cssVar('--ink') } } },
+                scales: { y: { min: 0.995, max: 1.0005, ticks: { color: cssVar('--muted') }, grid: { color: cssVar('--line') } }, x: { ticks: { color: cssVar('--muted') }, grid: { display: false } } }
+            }
+        });
+    }
+
+    async function handleUrlScan(event) {
+        event.preventDefault();
+        const errBox = document.getElementById('scanErrorBox');
+        const resCard = document.getElementById('scanResultCard');
+        errBox.classList.add('hidden');
+
+        const payload = {
+            url: document.getElementById('scanUrlInput').value,
+            model_key: document.getElementById('scanModelSelect').value,
+            alpha: Number(document.getElementById('scanAlphaSlider').value),
+            mondrian: document.getElementById('scanMondrianCheck').checked,
+            compute_shap: true
+        };
+        const resp = await fetch('/api/scan', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            resCard.classList.add('hidden');
+            errBox.textContent = data.error || 'Invalid URL input';
+            errBox.classList.remove('hidden');
+            document.getElementById('scanFeaturesTable').innerHTML = '<p style="color:var(--muted);">Enter a valid http:// or https:// URL to inspect extracted features.</p>';
+            return;
+        }
+
+        resCard.classList.remove('hidden');
+        const badge = document.getElementById('scanVerdictBadge');
+        const isPhish = data.predicted_label === 0;
+        badge.className = isPhish ? 'badge badge-danger' : 'badge badge-ok';
+        badge.textContent = `${data.predicted_class_name.toUpperCase()} · ${data.model_display_name}`;
+        document.getElementById('scannedUrlLabel').textContent = data.url;
+
+        const riskEl = document.getElementById('scanRiskScore');
+        riskEl.textContent = `${Number(data.risk_score_0_100).toFixed(1)} / 100`;
+        riskEl.style.color = isPhish ? 'var(--danger)' : 'var(--ok)';
+
+        document.getElementById('scanRawProb').textContent = `${(data.raw_prob_phishing * 100).toFixed(2)}% / ${(data.calibrated_prob_phishing * 100).toFixed(2)}%`;
+        document.getElementById('scanConformalSet').textContent = `${data.conformal_set_label} (a=${data.conformal_alpha.toFixed(2)})`;
+        document.getElementById('scanAnomalyOut').textContent = `${data.is_structural_anomaly ? 'Outlier' : 'Normal'} (${data.anomaly_score >= 0 ? '+' : ''}${Number(data.anomaly_score).toFixed(4)})`;
+
+        document.getElementById('scanShiftAdvisory').classList.toggle('hidden', !data.distribution_shift_advisory);
+
+        const bs = data.brandshield;
+        if (bs) {
+            const bsBadge = document.getElementById('bsRiskBadge');
+            bsBadge.textContent = `Risk: ${bs.risk_level}`;
+            bsBadge.className = bs.risk_level === 'High' ? 'badge badge-danger' : (bs.risk_level === 'Medium' ? 'badge badge-warn' : 'badge badge-info');
+            document.getElementById('bsBrand').textContent = bs.is_official_domain ? `${bs.detected_brand} (Official)` : (bs.detected_brand || 'None Detected');
+            document.getElementById('bsRegDom').textContent = bs.registrable_domain || '--';
+            document.getElementById('bsSim').textContent = bs.similarity_score !== null && bs.similarity_score !== undefined ? `${(bs.similarity_score * 100).toFixed(1)}%` : 'N/A';
+            document.getElementById('bsSummary').textContent = bs.summary || '';
+            const evList = document.getElementById('bsEvidenceList');
+            evList.innerHTML = '';
+            (bs.evidence || []).forEach(txt => {
+                const li = document.createElement('li'); li.textContent = txt; evList.appendChild(li);
+            });
+            document.getElementById('bsDisclaimer').textContent = bs.disclaimer || '';
+        }
+
+        const shapList = document.getElementById('scanShapList');
+        shapList.innerHTML = '';
+        (data.shap.contributions || []).slice(0, 8).forEach(c => {
+            const row = document.createElement('div');
+            row.className = 'shap-row';
+            const left = document.createElement('span');
+            left.textContent = `${c.feature} = ${c.value}`;
+            const right = document.createElement('span');
+            right.style.color = c.shap_phishing >= 0 ? 'var(--danger)' : 'var(--ok)';
+            right.style.fontWeight = '700';
+            right.textContent = `${c.shap_phishing >= 0 ? '+' : ''}${Number(c.shap_phishing).toFixed(3)} · ${c.direction}`;
+            row.appendChild(left);
+            row.appendChild(right);
+            shapList.appendChild(row);
+        });
+
+        const featBox = document.getElementById('scanFeaturesTable');
+        featBox.innerHTML = '';
+        Object.entries(data.features || {}).forEach(([k, v]) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;';
+            const s1 = document.createElement('span'); s1.style.color = 'var(--ink-2)'; s1.textContent = k;
+            const s2 = document.createElement('span'); s2.style.fontWeight = '700'; s2.textContent = String(v);
+            row.appendChild(s1); row.appendChild(s2);
+            featBox.appendChild(row);
+        });
+    }
+
+    async function loadLaboratory(pipeline) {
+        document.getElementById('lab-btn-url').className = pipeline === 'url_only' ? 'btn-secondary active' : 'btn-secondary';
+        document.getElementById('lab-btn-full').className = pipeline === 'full_feature' ? 'btn-secondary active' : 'btn-secondary';
+        document.getElementById('lab-offline-banner').classList.toggle('hidden', pipeline !== 'full_feature');
+
+        const res = await fetch(`/api/laboratory?pipeline=${pipeline}`);
+        const data = await res.json();
+        const rows = [...data.metrics].sort((a, b) => b.roc_auc - a.roc_auc);
+        const tbody = document.getElementById('lab-metrics-body');
+        tbody.innerHTML = '';
+        rows.forEach(r => {
+            const tr = document.createElement('tr');
+            [r.display_name, r.train_samples, Number(r.accuracy).toFixed(4), Number(r.precision_phishing).toFixed(4), Number(r.recall_phishing).toFixed(4), Number(r.f1_phishing).toFixed(4), Number(r.roc_auc).toFixed(4), Number(r.pr_auc_phishing).toFixed(4), Number(r.brier_score).toFixed(5)].forEach((v, i) => {
+                const td = document.createElement('td');
+                td.style.fontFamily = i === 0 ? 'var(--font-ui)' : 'var(--font-mono)';
+                td.style.fontWeight = i === 0 ? '700' : '500';
+                td.textContent = String(v);
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+
+        if (rows.length) {
+            const best = rows[0];
+            document.getElementById('cm-model-name').textContent = best.display_name;
+            const cm = best.confusion_matrix;
+            const cells = [
+                { lbl: 'True Phishing (0,0)', val: cm[0][0], col: 'var(--danger)' },
+                { lbl: 'Missed Phish (0,1)', val: cm[0][1], col: 'var(--warn)' },
+                { lbl: 'False Alarm (1,0)', val: cm[1][0], col: 'var(--warn)' },
+                { lbl: 'True Legit (1,1)', val: cm[1][1], col: 'var(--ok)' }
+            ];
+            const grid = document.getElementById('lab-cm-grid');
+            grid.innerHTML = '';
+            cells.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'inset-stat';
+                div.style.textAlign = 'center';
+                const d1 = document.createElement('div'); d1.className = 'lbl'; d1.textContent = c.lbl;
+                const d2 = document.createElement('div'); d2.className = 'val'; d2.style.color = c.col; d2.style.fontSize = '20px'; d2.textContent = Number(c.val).toLocaleString();
+                div.appendChild(d1); div.appendChild(d2); grid.appendChild(div);
+            });
+        }
+
+        if (rocChart) rocChart.destroy();
+        const hasRoc = Object.keys(data.roc_curves || {}).length > 0;
+        document.getElementById('lab-roc-canvas-wrap').classList.toggle('hidden', !hasRoc);
+        document.getElementById('lab-roc-fallback-img').classList.toggle('hidden', hasRoc);
+        document.getElementById('lab-roc-tag').textContent = hasRoc ? 'Zoomed FPR 0–0.04' : 'Offline Benchmark Plate';
+        document.getElementById('lab-static-roc-pr').src = `/figures/roc_pr_curves_${pipeline}.png`;
+        document.getElementById('lab-static-cm-grid').src = `/figures/confusion_matrices_${pipeline}.png`;
+        if (hasRoc) {
+            const colors = ['#172A46', '#E04F5F', '#1D7A46', '#2563A8', '#9A5B06', '#64748B'];
+            const datasets = Object.entries(data.roc_curves).map(([k, v], i) => ({
+                label: k,
+                data: v.fpr.map((x, idx) => ({ x, y: v.tpr[idx] })).filter(pt => pt.x <= 0.05),
+                borderColor: colors[i % colors.length],
+                borderWidth: 2.2,
+                pointRadius: 2,
+                fill: false
+            }));
+            rocChart = new Chart(document.getElementById('rocCurveChart').getContext('2d'), {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: cssVar('--ink') } } },
+                    scales: {
+                        x: { type: 'linear', min: 0, max: 0.04, title: { display: true, text: 'False Positive Rate (Zoomed 0–0.04)', color: cssVar('--muted') }, ticks: { color: cssVar('--muted') }, grid: { color: cssVar('--line') } },
+                        y: { min: 0.96, max: 1.0005, title: { display: true, text: 'True Positive Rate', color: cssVar('--muted') }, ticks: { color: cssVar('--muted') }, grid: { color: cssVar('--line') } }
+                    }
+                }
+            });
+        }
+    }
+
+    async function loadXai() {
+        const res = await fetch('/api/xai');
+        const data = await res.json();
+        const ev = data.evaluation || {};
+        document.getElementById('xai-model').textContent = `${ev.display_name || '--'} (${ev.explainer_type || ''})`;
+        document.getElementById('xai-spearman').textContent = ev.spearman_corr_vs_permutation_importance ?? '--';
+        document.getElementById('xai-cosine').textContent = ev.nearest_neighbor_shap_cosine_similarity_mean ?? '--';
+
+        const imp = (data.global_importance || []).slice(0, 12);
+        if (shapChart) shapChart.destroy();
+        shapChart = new Chart(document.getElementById('shapGlobalChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: imp.map(x => x.feature),
+                datasets: [{ label: 'Mean |SHAP|', data: imp.map(x => x.mean_abs_shap), backgroundColor: cssVar('--ink'), borderRadius: 4 }]
+            },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { ticks: { color: cssVar('--muted') }, grid: { color: cssVar('--line') } }, y: { ticks: { color: cssVar('--ink') }, grid: { display: false } } }
+            }
+        });
+    }
+
+    async function updateConformalLive() {
+        const model = document.getElementById('relModelSelect').value;
+        const alpha = Number(document.getElementById('relAlphaSlider').value).toFixed(2);
+        document.getElementById('relAlphaVal').textContent = alpha;
+        const mondrian = document.getElementById('relMondrianCheck').checked;
+        const res = await fetch(`/api/conformal?model=${encodeURIComponent(model)}&alpha=${alpha}&mondrian=${mondrian}`);
+        const data = await res.json();
+        const live = data.live || {};
+        if (live.empirical_coverage !== undefined) {
+            document.getElementById('rel-coverage').textContent = `${(live.target_coverage * 100).toFixed(0)}% / ${(live.empirical_coverage * 100).toFixed(2)}%`;
+            document.getElementById('rel-class-cov').textContent = `${(live.phishing_class_coverage * 100).toFixed(2)}% / ${(live.legitimate_class_coverage * 100).toFixed(2)}%`;
+            document.getElementById('rel-set-size').textContent = Number(live.avg_set_size).toFixed(4);
+            document.getElementById('rel-rates').textContent = `${(live.singleton_rate * 100).toFixed(1)}% / ${(live.ambiguous_rate * 100).toFixed(1)}% / ${(live.empty_rate * 100).toFixed(1)}%`;
+        }
+    }
+
+    async function loadDataset() {
+        const res = await fetch('/api/dataset');
+        const data = await res.json();
+        const a = data.audit || {};
+        document.getElementById('exp-rows').textContent = Number(a.n_rows || 0).toLocaleString();
+        document.getElementById('exp-cols').textContent = String(a.n_cols || 0);
+        document.getElementById('exp-legit').textContent = `${Number((a.class_counts || {})['1'] || 0).toLocaleString()} (${((a.class_percentages || {})['1'] || 0).toFixed(2)}%)`;
+        document.getElementById('exp-phish').textContent = `${Number((a.class_counts || {})['0'] || 0).toLocaleString()} (${((a.class_percentages || {})['0'] || 0).toFixed(2)}%)`;
+
+        const leak = data.leakage || {};
+        const us = leak.url_similarity_index || {};
+        const off = leak.csv_url_length_offset || {};
+        const box = document.getElementById('exp-leakage-box');
+        box.innerHTML = '';
+        [
+            `URLSimilarityIndex Leakage: legitimate std=${us.legitimate_std}, min=${us.legitimate_min}, r=${us.pearson_corr_with_label}. ${us.decision || ''}`,
+            `CSV URLLength Offset: diff==0 has ${off.diff_zero_phishing_count} phishing vs ${off.diff_zero_legitimate_count} legitimate. ${off.decision || ''}`
+        ].forEach(txt => {
+            const p = document.createElement('p'); p.textContent = txt; box.appendChild(p);
+        });
+
+        const grid = document.getElementById('exp-eda-grid');
+        grid.innerHTML = '';
+        ((data.eda || {}).figures || []).forEach(fig => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+            const img = document.createElement('img'); img.src = `/figures/${fig.figure}`; img.alt = fig.title; img.className = 'fig-img';
+            const h = document.createElement('h4'); h.style.fontWeight = '700'; h.textContent = fig.title;
+            const p = document.createElement('p'); p.style.cssText = 'font-size:12px;color:var(--ink-2);'; p.textContent = fig.interpretation;
+            card.appendChild(img); card.appendChild(h); card.appendChild(p);
+            grid.appendChild(card);
+        });
+    }
+
+    async function loadAnomaly() {
+        const res = await fetch('/api/anomaly');
+        const d = await res.json();
+        const q = d.quadrants || {};
+        const items = [
+            ['Overall Outlier Rate', `${(d.overall_anomaly_rate * 100).toFixed(2)}%`],
+            ['Phishing Anomaly Rate', `${(d.phishing_anomaly_rate * 100).toFixed(2)}%`],
+            ['Legit Anomaly Rate', `${(d.legitimate_anomaly_rate * 100).toFixed(2)}%`],
+            ['Anomalous Legit Cases', String(q.anomalous_legitimate || 0)]
+        ];
+        const box = document.getElementById('anom-kpis');
+        box.innerHTML = '';
+        items.forEach(([k, v]) => {
+            const div = document.createElement('div'); div.className = 'card';
+            const t = document.createElement('div'); t.className = 'card-title'; t.textContent = k;
+            const p = document.createElement('div'); p.className = 'kpi-val'; p.textContent = v;
+            div.appendChild(t); div.appendChild(p); box.appendChild(div);
+        });
+    }
+
+    lucide.createIcons();
+    loadOverview();
+    loadLaboratory('url_only');
+    loadXai();
+    updateConformalLive();
+    loadDataset();
+    loadAnomaly();
+</script>
+</body>
+</html>
