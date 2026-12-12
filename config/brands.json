@@ -1,0 +1,138 @@
+{
+  "version": "1.0.0",
+  "description": "Configurable brand and suspicious-keyword registry for BrandShield lookalike detection. Add or edit entries without modifying detection code.",
+  "suspicious_keywords": [
+    "login",
+    "signin",
+    "sign-in",
+    "log-in",
+    "verify",
+    "verification",
+    "secure",
+    "security",
+    "account",
+    "update",
+    "confirm",
+    "billing",
+    "payment",
+    "wallet",
+    "password",
+    "passcode",
+    "auth",
+    "authenticate",
+    "unlock",
+    "restore",
+    "support",
+    "recover",
+    "suspend",
+    "alert",
+    "portal"
+  ],
+  "brands": [
+    {
+      "canonical_name": "PayPal",
+      "brand_tokens": ["paypal"],
+      "official_domains": ["paypal.com", "paypalobjects.com", "paypal.me"]
+    },
+    {
+      "canonical_name": "Google",
+      "brand_tokens": ["google", "gmail", "googleapis"],
+      "official_domains": ["google.com", "gmail.com", "googleapis.com", "googleusercontent.com", "accounts.google.com", "google.co.uk", "google.com.pk"]
+    },
+    {
+      "canonical_name": "Microsoft",
+      "brand_tokens": ["microsoft", "outlook", "office365", "onedrive"],
+      "official_domains": ["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com"]
+    },
+    {
+      "canonical_name": "Apple",
+      "brand_tokens": ["apple", "icloud"],
+      "official_domains": ["apple.com", "icloud.com", "mzstatic.com"]
+    },
+    {
+      "canonical_name": "Amazon",
+      "brand_tokens": ["amazon", "amazonaws"],
+      "official_domains": ["amazon.com", "amazon.co.uk", "amazon.de", "amazonaws.com", "aws.amazon.com"]
+    },
+    {
+      "canonical_name": "Meta / Facebook",
+      "brand_tokens": ["facebook", "instagram", "whatsapp"],
+      "official_domains": ["facebook.com", "fb.com", "instagram.com", "whatsapp.com", "meta.com"]
+    },
+    {
+      "canonical_name": "Netflix",
+      "brand_tokens": ["netflix"],
+      "official_domains": ["netflix.com"]
+    },
+    {
+      "canonical_name": "GitHub",
+      "brand_tokens": ["github"],
+      "official_domains": ["github.com", "githubusercontent.com"]
+    },
+    {
+      "canonical_name": "LinkedIn",
+      "brand_tokens": ["linkedin"],
+      "official_domains": ["linkedin.com"]
+    },
+    {
+      "canonical_name": "Adobe",
+      "brand_tokens": ["adobe"],
+      "official_domains": ["adobe.com", "adobelogin.com"]
+    },
+    {
+      "canonical_name": "Dropbox",
+      "brand_tokens": ["dropbox"],
+      "official_domains": ["dropbox.com", "dropboxusercontent.com"]
+    },
+    {
+      "canonical_name": "Chase",
+      "brand_tokens": ["chase"],
+      "official_domains": ["chase.com"]
+    },
+    {
+      "canonical_name": "Bank of America",
+      "brand_tokens": ["bankofamerica"],
+      "official_domains": ["bankofamerica.com"]
+    },
+    {
+      "canonical_name": "Wells Fargo",
+      "brand_tokens": ["wellsfargo"],
+      "official_domains": ["wellsfargo.com"]
+    },
+    {
+      "canonical_name": "Coinbase",
+      "brand_tokens": ["coinbase"],
+      "official_domains": ["coinbase.com"]
+    },
+    {
+      "canonical_name": "Binance",
+      "brand_tokens": ["binance"],
+      "official_domains": ["binance.com"]
+    },
+    {
+      "canonical_name": "Stripe",
+      "brand_tokens": ["stripe"],
+      "official_domains": ["stripe.com"]
+    },
+    {
+      "canonical_name": "HBL",
+      "brand_tokens": ["hbl", "habibbank"],
+      "official_domains": ["hbl.com", "hblb.com"]
+    },
+    {
+      "canonical_name": "Meezan Bank",
+      "brand_tokens": ["meezanbank"],
+      "official_domains": ["meezanbank.com"]
+    },
+    {
+      "canonical_name": "Easypaisa",
+      "brand_tokens": ["easypaisa"],
+      "official_domains": ["easypaisa.com.pk"]
+    },
+    {
+      "canonical_name": "JazzCash",
+      "brand_tokens": ["jazzcash"],
+      "official_domains": ["jazzcash.com.pk"]
+    }
+  ]
+}
