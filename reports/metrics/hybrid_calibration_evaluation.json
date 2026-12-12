@@ -1,0 +1,24 @@
+{
+  "model_key": "gradient_boosting",
+  "display_name": "Gradient Boosting (HistGB)",
+  "n_calibration": 26948,
+  "n_test": 47159,
+  "brier_raw": 6.9e-05,
+  "brier_calibrated": 7.2e-05,
+  "ece_raw": 7.3e-05,
+  "ece_calibrated": 6.4e-05,
+  "default_alpha_0_05": {
+    "alpha": 0.05,
+    "target_coverage": 0.95,
+    "empirical_coverage": 0.9496,
+    "phishing_class_coverage": 0.9407,
+    "legitimate_class_coverage": 0.9563,
+    "avg_set_size": 0.9496,
+    "singleton_rate": 0.9496,
+    "ambiguous_rate": 0.0,
+    "empty_rate": 0.0504,
+    "q_phishing": 2e-06,
+    "q_legitimate": 2e-06,
+    "mondrian": false
+  }
+}

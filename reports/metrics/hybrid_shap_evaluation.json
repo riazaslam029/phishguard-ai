@@ -1,0 +1,18 @@
+{
+  "model_key": "gradient_boosting",
+  "display_name": "Gradient Boosting (HistGB)",
+  "explainer_type": "TreeExplainer",
+  "feature_count": 46,
+  "spearman_corr_vs_permutation_importance": 0.5306,
+  "spearman_p_value": 0.00014884888145429265,
+  "top_8_features": [
+    "LineOfCode",
+    "NoOfSelfRef",
+    "NoOfExternalRef",
+    "IsHTTPS",
+    "NoOfOtherSpecialCharsInURL",
+    "NoOfImage",
+    "NoOfDegitsInURL",
+    "HasSocialNet"
+  ]
+}
