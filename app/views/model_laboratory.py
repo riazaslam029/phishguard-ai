@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from phishguard.external_eval import evaluate_external_dataset
 from ui_utils import figure_path, load_csv_report, load_json_report
 
 
@@ -23,16 +24,26 @@ def render() -> None:
 
     pipeline_choice = st.radio(
         "Select Evaluation Pipeline",
-        options=["Pipeline A: URL-Only (Live Scanner — 19 Features)", "Pipeline B: Full-Feature Research Benchmark (Offline Only — 49 Features)"],
+        options=[
+            "Pipeline A: URL-Only (Live Scanner — 19 Features)",
+            "Pipeline B: Full-Feature Research Benchmark (Offline Only — 49 Features)",
+            "Pipeline C: Hybrid Live Scanner (19 URL + 27 Safe HTML Features)",
+        ],
         horizontal=True,
     )
     is_url = pipeline_choice.startswith("Pipeline A")
-    tag = "url_only" if is_url else "full_feature"
+    is_hybrid = pipeline_choice.startswith("Pipeline C")
+    tag = "url_only" if is_url else ("hybrid" if is_hybrid else "full_feature")
 
-    if not is_url:
+    if not is_url and not is_hybrid:
         st.warning(
             "**Offline Research Benchmark Notice:** Pipeline B uses webpage HTML/DOM features and corpus statistics "
             "from the UCI dataset. It is strictly for offline benchmarking and is **never** used for live URL scanning."
+        )
+    elif is_hybrid:
+        st.info(
+            "**Hybrid Live Pipeline (46 Features):** Combines the 19 deterministic URL features with 27 HTML features "
+            "safely extractable via SSRF-protected static HTML parsing (`UrlLengthRT` and `DomainTitleMatchScore` excluded/honestly handled)."
         )
 
     df = load_csv_report(f"metrics_{tag}.csv")
@@ -91,8 +102,23 @@ def render() -> None:
     if sel:
         st.divider()
         st.subheader("Model Selection Rationale & Hyperparameters")
-        key = "url_only_best" if is_url else "full_feature_best"
+        key = "url_only_best" if is_url else ("hybrid_best" if is_hybrid else "full_feature_best")
         if key in sel:
             st.success(f"**Selected Champion ({tag}):** {sel[key]['display_name']} — {sel[key]['rationale']}")
         with st.expander("View Selected Best Hyperparameters per Algorithm"):
             st.dataframe(df_sorted[["display_name", "best_params", "cv_validation_roc_auc"]], hide_index=True, width="stretch")
+
+    st.divider()
+    with st.expander("External Out-of-Distribution CSV Benchmark (Non-UCI Validation)"):
+        st.caption(
+            "Upload an independently labeled CSV containing `url`, `label` (`0`=phishing, `1`=legitimate), "
+            "`source`, and `collected_at` to evaluate generalization separately from the UCI PhiUSIIL benchmark."
+        )
+        ext_file = st.file_uploader("Upload external labeled CSV", type=["csv"], key="ext_eval_uploader")
+        if ext_file is not None:
+            try:
+                ext_df = pd.read_csv(ext_file)
+                ext_res = evaluate_external_dataset(ext_df, model_key="xgboost")
+                st.json(ext_res)
+            except Exception as exc:
+                st.error(f"External evaluation failed: {exc}")

@@ -5,7 +5,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from phishguard.inference import scan_url
+from phishguard.batch_scanner import scan_urls_batch
 from ui_utils import figure_path, get_available_url_models, load_json_report
 
 
@@ -51,44 +51,46 @@ def render() -> None:
             "https://www.southbankmosaics.com",
             "https://docs.python.org/3/library/urllib.parse.html?highlight=urlparse#urllib.parse.urlparse",
             "http://43.134.167.94/servicelogin?passive=1209600&continue=https://accounts.google.com/",
-            "https://srkacha.duckdns.org/opp/gov%20tele/my-gov/restore/?session=99812&verify=1",
-            "http://www.teramill.com",
+            "https://paypa1-secure.attacker-verify.com/login",
+            "https://bit.ly/3xSampleShort",
         ]
     )
-    batch_text = st.text_area("Paste URLs (one per line, analyzed offline without network calls)", value=default_batch, height=130)
+    up_batch = st.file_uploader("Or upload a plain-text/CSV file with URLs (one URL per line or `url` column)", type=["txt", "csv"])
+    batch_text = st.text_area("Paste URLs (one per line, analyzed offline without network calls, max 50)", value=default_batch, height=130)
     avail = get_available_url_models()
     if st.button("Run Offline Batch Triage", type="primary") and avail:
-        model_key = "xgboost" if "xgboost" in avail else avail[0]
-        rows = []
-        for line in [x.strip() for x in batch_text.splitlines() if x.strip()]:
+        urls_to_scan: list[str] = []
+        if up_batch is not None:
             try:
-                r = scan_url(line, model_key=model_key, alpha=0.05, compute_shap=False)
-                quad = (
-                    f"{'Anomalous' if r.is_structural_anomaly else 'Normal'} & {r.predicted_class_name}"
-                )
-                rows.append(
-                    {
-                        "URL": line,
-                        "Valid": True,
-                        "Prediction": r.predicted_class_name,
-                        "Risk (0-100)": r.risk_score_0_100,
-                        "Conformal Set": r.conformal_set_label,
-                        "Anomaly Score": round(r.anomaly_score, 4),
-                        "Structural Outlier": r.is_structural_anomaly,
-                        "Quadrant": quad,
-                    }
-                )
-            except ValueError as err:
-                rows.append(
-                    {
-                        "URL": line,
-                        "Valid": False,
-                        "Prediction": f"Invalid: {err}",
-                        "Risk (0-100)": None,
-                        "Conformal Set": "-",
-                        "Anomaly Score": None,
-                        "Structural Outlier": None,
-                        "Quadrant": "Rejected",
-                    }
-                )
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+                if up_batch.name.lower().endswith(".csv"):
+                    up_df = pd.read_csv(up_batch)
+                    col = "url" if "url" in up_df.columns else up_df.columns[0]
+                    urls_to_scan = [str(v).strip() for v in up_df[col].dropna().tolist() if str(v).strip()]
+                else:
+                    urls_to_scan = [line.strip() for line in up_batch.getvalue().decode("utf-8", errors="ignore").splitlines() if line.strip()]
+            except Exception as exc:
+                st.error(f"Could not read uploaded batch file: {exc}")
+                return
+        else:
+            urls_to_scan = [x.strip() for x in batch_text.splitlines() if x.strip()]
+
+        model_key = "xgboost" if "xgboost" in avail else avail[0]
+        try:
+            rep = scan_urls_batch(urls_to_scan, model_key=model_key, alpha=0.05, max_urls=50)
+        except ValueError as err:
+            st.error(str(err))
+            return
+
+        b1, b2, b3, b4 = st.columns(4)
+        b1.metric("Submitted / Valid", f"{rep.total_submitted} / {rep.valid_count}")
+        b2.metric("Predicted Phishing", str(rep.predicted_phishing_count))
+        b3.metric("BrandShield Flagged", str(rep.brandshield_flagged_count))
+        b4.metric("Structural Outliers", str(rep.anomaly_outlier_count))
+
+        st.dataframe(rep.results_df, hide_index=True, width="stretch")
+        st.download_button(
+            "Download Batch Triage Results (.csv)",
+            data=rep.results_df.to_csv(index=False),
+            file_name="phishguard_batch_triage.csv",
+            mime="text/csv",
+        )

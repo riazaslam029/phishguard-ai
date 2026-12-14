@@ -8,11 +8,13 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
-from phishguard.brandshield import BrandShieldResult
+from phishguard.audit_export import build_scan_audit_markdown, serialize_audit_json
+from phishguard.brandshield import BrandShieldResult, load_brand_registry
 from phishguard.explainability import plot_local_waterfall
 from phishguard.features import URL_ONLY_FEATURES
-from phishguard.inference import scan_url, scan_url_hybrid
+from phishguard.inference import HybridScanResult, ScanResult, scan_url, scan_url_hybrid
 from phishguard.modeling import MODEL_DISPLAY_NAMES
+from phishguard.url_forensics import URLForensicsReport, analyze_url_forensics
 from ui_utils import get_available_hybrid_models, get_available_url_models
 
 SAMPLE_URLS: dict[str, str] = {
@@ -166,6 +168,10 @@ def _render_url_only_view(url_input: str, avail_url: list[str]) -> None:
     _render_shift_notice(res.distribution_shift_status, res.validation.normalized_url)
     _render_brandshield_section(res.brandshield)
 
+    forensics = analyze_url_forensics(res.validation.normalized_url)
+    _render_forensics_and_export(res, forensics, key_prefix="url_only")
+    _record_scan_history(res, mode_label="URL-Only")
+
     tab_shap, tab_feats = st.tabs(["SHAP Local Explanation", "Extracted 19 URL-Only Features"])
     with tab_shap:
         if compute_shap and res.shap_explanation:
@@ -303,6 +309,10 @@ def _render_hybrid_view(avail_hybrid: list[str]) -> None:
     _render_shift_notice(res.distribution_shift_status, res.validation.normalized_url)
     _render_brandshield_section(res.brandshield)
 
+    forensics = analyze_url_forensics(res.validation.normalized_url)
+    _render_forensics_and_export(res, forensics, key_prefix="hybrid")
+    _record_scan_history(res, mode_label="Hybrid")
+
     t_shap, t_url, t_web, t_miss = st.tabs([
         "Hybrid SHAP Explanation (46 Features)",
         "19 URL Features",
@@ -344,6 +354,72 @@ def _render_hybrid_view(avail_hybrid: list[str]) -> None:
         )
 
 
+def _render_forensics_and_export(
+    res: ScanResult | HybridScanResult,
+    forensics: URLForensicsReport,
+    key_prefix: str,
+) -> None:
+    """Display auxiliary lexical/entropy forensics, audit download buttons, and monitored brand registry."""
+    st.divider()
+    st.subheader("URL Lexical Forensics & Audit Export")
+    fx1, fx2, fx3, fx4 = st.columns(4)
+    fx1.metric("Host Shannon Entropy", f"{forensics.hostname_entropy:.2f} bits")
+    fx2.metric("Path Depth / Queries", f"{forensics.path_depth} / {forensics.query_param_count}")
+    fx3.metric("URL Shortener", "Yes" if forensics.is_url_shortener else "No")
+    fx4.metric("Non-Standard Port / @", f"{'Port ' + str(forensics.explicit_port) if forensics.has_non_standard_port else 'Std'} / {'@' if forensics.has_userinfo_at else 'None'}")
+
+    for note in forensics.findings:
+        st.caption(f"Forensic Check: {note}")
+
+    dl1, dl2, _ = st.columns([1.1, 1.1, 1.8])
+    dl1.download_button(
+        "Download Audit Report (.md)",
+        data=build_scan_audit_markdown(res, forensics),
+        file_name=f"phishguard_audit_{key_prefix}.md",
+        mime="text/markdown",
+        key=f"dl_md_{key_prefix}",
+        width="stretch",
+    )
+    dl2.download_button(
+        "Download Audit Payload (.json)",
+        data=serialize_audit_json(res, forensics),
+        file_name=f"phishguard_audit_{key_prefix}.json",
+        mime="application/json",
+        key=f"dl_json_{key_prefix}",
+        width="stretch",
+    )
+
+    with st.expander("View BrandShield Monitored Brand Registry"):
+        reg = load_brand_registry()
+        reg_df = pd.DataFrame(
+            [
+                {
+                    "Brand": entry.canonical_name,
+                    "Tokens": ", ".join(entry.brand_tokens),
+                    "Official Registrable Domains": ", ".join(sorted(entry.official_domains)),
+                }
+                for entry in sorted(reg.brands, key=lambda b: b.canonical_name.lower())
+            ]
+        )
+        st.dataframe(reg_df, hide_index=True, width="stretch", height=240)
+
+
+def _record_scan_history(res: ScanResult | HybridScanResult, mode_label: str) -> None:
+    """Append summary of the latest scan to in-session Streamlit history (capped at 15 entries)."""
+    hist = st.session_state.setdefault("scan_history", [])
+    entry = {
+        "Mode": mode_label,
+        "URL": res.validation.normalized_url,
+        "Model": res.model_display_name,
+        "Prediction": res.predicted_class_name,
+        "Risk (0-100)": round(float(res.risk_score_0_100), 1) if res.risk_score_0_100 is not None else None,
+        "BrandShield": res.brandshield.risk_level if res.brandshield else "Low",
+    }
+    if not hist or hist[0]["URL"] != entry["URL"] or hist[0]["Mode"] != entry["Mode"] or hist[0]["Model"] != entry["Model"]:
+        hist.insert(0, entry)
+        del hist[15:]
+
+
 def render() -> None:
     st.markdown(
         """
@@ -382,3 +458,7 @@ def render() -> None:
         _render_url_only_view(st.session_state["scanner_url_input"], avail_url)
     else:
         _render_hybrid_view(avail_hybrid)
+
+    if st.session_state.get("scan_history"):
+        with st.expander("Recent Session Scan Log"):
+            st.dataframe(pd.DataFrame(st.session_state["scan_history"]), hide_index=True, width="stretch")
