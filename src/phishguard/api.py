@@ -18,17 +18,22 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.routing import Route
 
+from phishguard.batch_scanner import scan_urls_batch
+from phishguard.brandshield import load_brand_registry
 from phishguard.config import (
     ACADEMIC_META,
     ADVANCED_MODELS_DIR,
     FIGURES_DIR,
+    HYBRID_MODELS_DIR,
     METRICS_DIR,
     PROJECT_ROOT,
+    URL_MODELS_DIR,
 )
 from phishguard.conformal import evaluate_conformal_grid
 from phishguard.data_loader import DATASET_ATTRIBUTION
 from phishguard.inference import scan_url, scan_url_hybrid
 from phishguard.modeling import MODEL_DISPLAY_NAMES
+from phishguard.url_forensics import analyze_url_forensics
 
 FRONTEND_HTML = PROJECT_ROOT / "frontend" / "index.html"
 _SAFE_FILENAME_RE = re.compile(r"^[a-zA-Z0-9_.-]+\.png$")
@@ -113,6 +118,22 @@ def _serialize_brandshield(bs: Any) -> dict[str, Any] | None:
     }
 
 
+def _serialize_forensics(normalized_url: str) -> dict[str, Any]:
+    rep = analyze_url_forensics(normalized_url)
+    return {
+        "hostname_entropy": rep.hostname_entropy,
+        "path_query_entropy": rep.path_query_entropy,
+        "path_depth": rep.path_depth,
+        "query_param_count": rep.query_param_count,
+        "explicit_port": rep.explicit_port,
+        "has_non_standard_port": rep.has_non_standard_port,
+        "is_url_shortener": rep.is_url_shortener,
+        "has_userinfo_at": rep.has_userinfo_at,
+        "suspicious_file_extension": rep.suspicious_file_extension,
+        "findings": list(rep.findings),
+    }
+
+
 async def api_scan(request: Request) -> JSONResponse:
     try:
         body = await request.json()
@@ -172,6 +193,7 @@ async def api_scan(request: Request) -> JSONResponse:
             "is_structural_anomaly": res.is_structural_anomaly,
             "distribution_shift_advisory": has_path_or_query,
             "brandshield": _serialize_brandshield(res.brandshield),
+            "forensics": _serialize_forensics(res.validation.normalized_url),
             "features": res.features_df.iloc[0].to_dict(),
             "shap": {
                 "explainer_type": res.shap_explanation.get("explainer_type", ""),
@@ -245,6 +267,7 @@ async def api_scan_hybrid(request: Request) -> JSONResponse:
             "is_structural_anomaly": res.is_structural_anomaly,
             "distribution_shift_status": res.distribution_shift_status,
             "brandshield": _serialize_brandshield(res.brandshield),
+            "forensics": _serialize_forensics(res.validation.normalized_url),
             "url_features": res.extraction.url_features,
             "webpage_features": res.extraction.webpage_features,
             "unavailable_features": res.extraction.unavailable_features,
@@ -334,14 +357,107 @@ async def api_anomaly(request: Request) -> JSONResponse:
     return JSONResponse(_read_json("anomaly_evaluation.json"))
 
 
+async def api_health(request: Request) -> JSONResponse:
+    url_models = [k for k in MODEL_DISPLAY_NAMES if (URL_MODELS_DIR / f"{k}.joblib").exists()]
+    hybrid_models = [k for k in MODEL_DISPLAY_NAMES if (HYBRID_MODELS_DIR / f"{k}.joblib").exists()]
+    registry = load_brand_registry()
+    return JSONResponse(
+        {
+            "status": "ok",
+            "service": "phishguard-ai",
+            "url_only_models": url_models,
+            "hybrid_models": hybrid_models,
+            "monitored_brands_count": len(registry.brands),
+            "conformal_ready": (ADVANCED_MODELS_DIR / "conformal_calibrators_all.joblib").exists(),
+            "isolation_forest_ready": (ADVANCED_MODELS_DIR / "isolation_forest.joblib").exists(),
+        }
+    )
+
+
+async def api_brands(request: Request) -> JSONResponse:
+    registry = load_brand_registry()
+    brands = [
+        {
+            "brand": entry.canonical_name,
+            "brand_tokens": list(entry.brand_tokens),
+            "official_domains": sorted(entry.official_domains),
+        }
+        for entry in sorted(registry.brands, key=lambda b: b.canonical_name.lower())
+    ]
+    return JSONResponse(
+        {
+            "count": len(brands),
+            "suspicious_keywords_count": len(registry.suspicious_keywords),
+            "brands": brands,
+        }
+    )
+
+
+async def api_scan_batch(request: Request) -> JSONResponse:
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Request body must be valid JSON."}, status_code=400)
+
+    raw_input = body.get("urls", [])
+    if isinstance(raw_input, str):
+        raw_urls = [line.strip() for line in raw_input.splitlines() if line.strip()]
+    elif isinstance(raw_input, list):
+        raw_urls = [str(x).strip() for x in raw_input if str(x).strip()]
+    else:
+        return JSONResponse({"error": "'urls' must be a list of URLs or newline-delimited string."}, status_code=400)
+
+    if not raw_urls:
+        return JSONResponse({"error": "Provide at least one non-empty URL."}, status_code=400)
+
+    model_key = str(body.get("model_key", "xgboost"))
+    if model_key not in MODEL_DISPLAY_NAMES:
+        return JSONResponse({"error": f"Unknown model_key '{model_key}'."}, status_code=400)
+    try:
+        alpha = float(body.get("alpha", 0.05))
+    except (TypeError, ValueError):
+        return JSONResponse({"error": "Invalid significance level alpha."}, status_code=400)
+    if not 0.005 <= alpha <= 0.50:
+        return JSONResponse({"error": "alpha must be between 0.005 and 0.50."}, status_code=400)
+    mondrian = bool(body.get("mondrian", False))
+
+    try:
+        rep = scan_urls_batch(
+            raw_urls=raw_urls,
+            model_key=model_key,
+            alpha=alpha,
+            mondrian=mondrian,
+            max_urls=50,
+        )
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
+    clean_df = rep.results_df.astype(object).where(pd.notna(rep.results_df), None)
+    return JSONResponse(
+        {
+            "total_submitted": rep.total_submitted,
+            "valid_count": rep.valid_count,
+            "invalid_count": rep.invalid_count,
+            "predicted_phishing_count": rep.predicted_phishing_count,
+            "predicted_legitimate_count": rep.predicted_legitimate_count,
+            "brandshield_flagged_count": rep.brandshield_flagged_count,
+            "anomaly_outlier_count": rep.anomaly_outlier_count,
+            "results": clean_df.to_dict(orient="records"),
+        }
+    )
+
+
 app = Starlette(
     debug=False,
     routes=[
         Route("/", index_page, methods=["GET"]),
         Route("/figures/{filename:str}", serve_figure, methods=["GET"]),
+        Route("/api/health", api_health, methods=["GET"]),
+        Route("/api/brands", api_brands, methods=["GET"]),
         Route("/api/overview", api_overview, methods=["GET"]),
         Route("/api/scan", api_scan, methods=["POST"]),
         Route("/api/scan_hybrid", api_scan_hybrid, methods=["POST"]),
+        Route("/api/scan_batch", api_scan_batch, methods=["POST"]),
         Route("/api/laboratory", api_laboratory, methods=["GET"]),
         Route("/api/xai", api_xai, methods=["GET"]),
         Route("/api/conformal", api_conformal, methods=["GET"]),
