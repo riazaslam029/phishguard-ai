@@ -458,6 +458,16 @@
                                 <p id="bsDisclaimer" style="font-size:11px;color:var(--muted);margin-top:8px;"></p>
                             </div>
 
+                            <div id="forensicsBox" class="card" style="background:var(--surface-2);">
+                                <div class="card-title"><span>URL Lexical Forensics (Offline Telemetry)</span><span class="badge badge-info">Non-ML</span></div>
+                                <div class="grid-3" style="margin-bottom:8px;">
+                                    <div class="inset-stat" style="background:var(--surface);"><div class="lbl">Host Entropy</div><div id="fxEntropy" class="val">--</div></div>
+                                    <div class="inset-stat" style="background:var(--surface);"><div class="lbl">Depth / Queries</div><div id="fxDepthQuery" class="val">--</div></div>
+                                    <div class="inset-stat" style="background:var(--surface);"><div class="lbl">Shortener / Port</div><div id="fxShortPort" class="val">--</div></div>
+                                </div>
+                                <ul id="fxFindingsList" style="font-size:12px;color:var(--ink-2);padding-left:18px;display:flex;flex-direction:column;gap:4px;"></ul>
+                            </div>
+
                             <div>
                                 <div class="card-title"><span>Top SHAP Contributions (+ Increases Phishing Risk)</span></div>
                                 <div id="scanShapList" style="display:flex;flex-direction:column;gap:6px;"></div>
@@ -603,6 +613,23 @@
                 <div class="grid-2">
                     <div class="card"><img src="/figures/anomaly_score_distribution.png" alt="Anomaly Score Distribution" class="fig-img"></div>
                     <div class="card"><img src="/figures/anomaly_vs_phishing_quadrants.png" alt="Anomaly vs Phishing Quadrants" class="fig-img"></div>
+                </div>
+                <div class="card-hard" style="display:flex;flex-direction:column;gap:12px;">
+                    <div class="card-title"><span>Live Offline Batch URL Triage (Max 50 URLs)</span><span>ML + Conformal + BrandShield + Forensics</span></div>
+                    <textarea id="batchUrlsInput" class="input-box mono" rows="4" style="font-size:12px;">https://www.southbankmosaics.com
+http://43.134.167.94/servicelogin?passive=1209600&continue=https://accounts.google.com/
+https://paypa1-secure.attacker-verify.com/login
+https://bit.ly/3xSampleShort</textarea>
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <button type="button" onclick="runBatchTriage()" class="btn-primary">Run Batch Triage</button>
+                        <span id="batchSummaryLabel" class="mono" style="font-size:12px;color:var(--ink-2);"></span>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table">
+                            <thead><tr><th>URL</th><th>Prediction</th><th>Risk</th><th>Conformal</th><th>BrandShield</th><th>Entropy</th></tr></thead>
+                            <tbody id="batchResultsBody" class="mono"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
@@ -779,6 +806,18 @@
                 const li = document.createElement('li'); li.textContent = txt; evList.appendChild(li);
             });
             document.getElementById('bsDisclaimer').textContent = bs.disclaimer || '';
+        }
+
+        const fx = data.forensics;
+        if (fx) {
+            document.getElementById('fxEntropy').textContent = `${Number(fx.hostname_entropy).toFixed(2)} bits`;
+            document.getElementById('fxDepthQuery').textContent = `${fx.path_depth} / ${fx.query_param_count}`;
+            document.getElementById('fxShortPort').textContent = `${fx.is_url_shortener ? 'Shortener' : 'Direct'} · ${fx.has_non_standard_port ? 'Port ' + fx.explicit_port : 'Std'}`;
+            const fxList = document.getElementById('fxFindingsList');
+            fxList.innerHTML = '';
+            (fx.findings || []).forEach(txt => {
+                const li = document.createElement('li'); li.textContent = txt; fxList.appendChild(li);
+            });
         }
 
         const shapList = document.getElementById('scanShapList');
@@ -977,6 +1016,34 @@
             const t = document.createElement('div'); t.className = 'card-title'; t.textContent = k;
             const p = document.createElement('div'); p.className = 'kpi-val'; p.textContent = v;
             div.appendChild(t); div.appendChild(p); box.appendChild(div);
+        });
+    }
+
+    async function runBatchTriage() {
+        const txt = document.getElementById('batchUrlsInput').value;
+        const lbl = document.getElementById('batchSummaryLabel');
+        const tbody = document.getElementById('batchResultsBody');
+        lbl.textContent = 'Scanning...';
+        const resp = await fetch('/api/scan_batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ urls: txt, model_key: 'xgboost', alpha: 0.05 })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            lbl.textContent = data.error || 'Batch error';
+            return;
+        }
+        lbl.textContent = `Submitted ${data.total_submitted} · Valid ${data.valid_count} · Phishing ${data.predicted_phishing_count} · BrandShield Flagged ${data.brandshield_flagged_count}`;
+        tbody.innerHTML = '';
+        (data.results || []).forEach(r => {
+            const tr = document.createElement('tr');
+            [r.url, r.prediction, r.risk_score_0_100 ?? '-', r.conformal_set, r.brandshield_risk, r.host_entropy ?? '-'].forEach(val => {
+                const td = document.createElement('td');
+                td.textContent = String(val);
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
         });
     }
 
