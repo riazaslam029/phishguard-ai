@@ -207,3 +207,14 @@ Add or update brand entries in `config/brands.json` without editing Python detec
 - Rule-based indicators highlight lookalike patterns and **do not independently prove malicious intent**.
 - Conversely, `"No known brand impersonation indicators detected"` **is not proof that a URL is safe** (unknown brands, non-impersonation malware links, and zero-day domains are outside BrandShield's registry).
 - Legitimate third-party articles/resellers mentioning a brand in a URL path or hyphenated community domain may trigger informational `Low` or `Medium` notices.
+
+---
+
+## 9. Auxiliary Security Telemetry, Batch Triage & Audit Exports
+
+To streamline interactive analyst triage without altering any ML feature schema (`19`, `46`, or `49`):
+
+- **URL Lexical Forensics (`src/phishguard/url_forensics.py`):** Computes Shannon entropy of the hostname and path+query, path depth, query parameter count, URL-shortener membership, `@` userinfo masking, non-standard explicit ports, and executable extensions (`.exe`, `.apk`, `.ps1`, etc.), surfaced in both Streamlit (`URL Scanner`) and the HTML/JS REST API (`/api/scan`, `/api/scan_hybrid`).
+- **Offline Multi-URL Batch Triage (`src/phishguard/batch_scanner.py`):** Evaluates up to 50 URLs offline at once across URL-only ML scoring, split-conformal prediction sets, Isolation Forest outlier status, BrandShield risk, and Shannon entropy (`Threat Intelligence` Streamlit view, CSV upload/export, and `POST /api/scan_batch`).
+- **Sanitized Audit Report Exports (`src/phishguard/audit_export.py`):** Generates downloadable Markdown (`.md`) and JSON (`.json`) inspection reports from genuine scan + BrandShield + forensics results.
+- **Pipeline C & Health/Registry Endpoints (`src/phishguard/api.py`, `app/views/model_laboratory.py`):** Exposes `GET /api/health` and `GET /api/brands`, adds Pipeline C (`metrics_hybrid.csv`) alongside Pipelines A & B in Model Laboratory, and provides an interactive External Out-of-Distribution CSV Evaluator.
